@@ -42,3 +42,7 @@ series/<series>/kit/
 - A `media.json` shot may name a character (`"character": "mia"`), generated with the style line and its sheet.
 - The person edits the kit on the Series page, Kit tab. Do not change it yourself unless they ask.
 - The variation gate stops a repeat of an earlier video. A series format is not a repeat: by default two titles may share a phrase ("The secret life of the octopus", "The secret life of the crow") when each has its own topic word, and the same hashtags are fine when the title and hook differ. To pin it, write `variation.json` in the kit folder: `{ "titleFormat": "The secret life of the {animal}", "fixedHashtags": ["#wildlife", "#shorts"], "varyHashtags": false }` (only the `{...}` part of the title has to change; the fixed hashtags are never compared; `"varyHashtags": true` makes the other hashtags change every video). `series kit` prints the rules under "Variation".
+
+## Start from a genre
+
+Five presets set a series' look and sound at once: `mystery`, `explainer`, `story`, `motivation`, `facts` (video style, music mood, voice speed, pauses, caption look). Suggest one when the niche fits; `npx vfrey desk series create ... --genre mystery`, or on a series that has settings `desk series update --id <id> --genre story` (it lists values it would replace; `--overwrite-genre` after the person agrees). Never pick one without asking.

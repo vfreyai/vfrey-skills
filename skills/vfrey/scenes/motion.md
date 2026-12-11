@@ -61,14 +61,16 @@ Move a `#world` wrapper: `tl.to("#world", { scale: 1.12, x: -40, y: -60, duratio
 
 Mirror eases across a seam: `power3.in` going out, `power3.out` coming in.
 
-### Shader transitions between shots (HTML scenes only)
+### Transitions between shots (HTML scenes only)
 
-GPU transitions between full-frame shots (`npx vfrey scene transitions` lists them). Stack the shots as sibling `<div>`s in `#root`, load `<script src="vfrey/transitions.js"></script>` before `vfrey/vfrey.js`, and cue each seam; calls chain (A to B, B to C) and may not overlap:
+Shader and motion transitions between full-frame shots (`npx vfrey scene transitions` lists them). Stack the shots as sibling `<div>`s in `#root`, load `<script src="vfrey/transitions.js"></script>` before `vfrey/vfrey.js`, and cue each seam; calls chain (A to B, B to C) and may not overlap:
 
 ```js
 vfrey.transition("#shot-a", "#shot-b", { type: "cross-warp-morph", at: 3.2, duration: 0.7 });
 vfrey.transition("#shot-b", "#shot-c", { type: "glitch", at: 7.5, duration: 0.5 });
 ```
+
+No GPU: `crossfade`, `slide-left`, `slide-up`, `zoom-through`, `zoom-out`, `blur-dissolve`. The motion types own the shot's transform and filter: animate its children.
 
 A check's Fix about text you did not write is about your own scene (the runtime builds nothing while vfrey checks). Place `at` with `vfrey.line(i).start`; animate each shot on `tl` as usual. Use a type per seam with a cause, about 0.4 to 0.8 s, never every beat; `crossfade` is the quiet one. A `--frame` here renders the clip up to that frame (slow). Not in Remotion (`✗`); use `interpolate()` there.
 

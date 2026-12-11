@@ -2,8 +2,8 @@
   "source": "vfreyai/vfrey-skills",
   "skills": {
     "vfrey": {
-      "hash": "7ab93dafd4df8d08",
-      "files": 29
+      "hash": "f9f41a35487b9367",
+      "files": 30
     },
     "vfrey-style-blueprint": {
       "hash": "8fd9f6fde140f27e",
@@ -22,7 +22,7 @@
       "files": 11
     },
     "vfrey-style-footage-split": {
-      "hash": "a758a589485cd238",
+      "hash": "134c28b6a4ac549c",
       "files": 11
     },
     "vfrey-style-isometric": {
