@@ -17,6 +17,9 @@ python3 "$(npx vfrey styles path footage-split)/prep-footage.py" --footage foota
   --timing scenes/<idea>/vfrey/timing.json --slot top --order intro.mov,run1.mp4,run2.mp4 \
   --trim run1.mp4=12-40 --segment 6 --audio keep
 
+# A talking head over a new background, first (writes footage/me-cutout.mp4; blur, a colour or image:FILE; needs its small model, ask first, then --install-background-model):
+npx vfrey media cutout footage/me.mp4 --background blur   # then move me.mp4 out of footage/, so prep-footage.py uses the cut-out
+
 # A gameplay loop of the person's own capture under the point (bottom half), wide footage shown whole over a blur:
 python3 "$(npx vfrey styles path footage-split)/prep-footage.py" --footage footage/gameplay --scene scenes/<idea> --duration 45 --slot bottom --fit blur
 ```

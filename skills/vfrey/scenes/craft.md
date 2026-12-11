@@ -137,4 +137,8 @@ npx esbuild src/scene.js --bundle --format=iife --target=es2020 --outfile=dist/s
 
 A WebGL failure, a throw or a missing file prints as a warning naming the scene file (`Scene my-scene/index.html: the page reported ...`); read it first. GPU scenes are slow or fail without a GPU, and the cloud render has none.
 
+## 12. Audio visualizer
+
+`vfrey.waveform("#viz", { style: "mirror", bars: 32 })` draws bars from the real voice (else the music bed) every frame. `#viz` needs a size. Styles `bars`, `mirror`, `line`; options `color`, `track` (`voice`, `music`), `gap`, `min`, `seconds`. Own drawing: `vfrey.level(t)`, `vfrey.spectrum(t, count)` in `onFrame`. `render --frame --voice FILE` previews it; no sound rests flat.
+
 More: `motion.md` (GSAP recipes), `blocks.md` (ready-made pieces).
