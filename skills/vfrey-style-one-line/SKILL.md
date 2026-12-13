@@ -99,6 +99,7 @@ Captions sit on a plate, never over a subject; vfrey draws them in a band (`--vf
 - Smooth continuous drawing; the tip moves along index positions with eased speed. Easing: drawing segments `sine` in-out, connectors and camera `cubic` in-out, labels and figure notes `power2.out`. Durations are in `reference.md`.
 - The title holds the opening until the scribble ends, then the first figure note fades in; the last frame holds the end title.
 - Camera: hold on an object; glide between objects with a zoom dip of 20% (`1 - .2 sin(pi u)`); lean 16% toward the tip while drawing; breathing `1 + .008 sin(.7 t)`; final pull-back to z 0.2 to 0.22 centred on the world.
+- The rig's shots, whip, shake and orbit are off here: the tip-led camera above is the camera.
 - Secondary: scribble tremble `j * sin(t * 11 + i * .41)` with `j = 2.6 * (1 - calm)`, halo pulse `1 + .18 sin(4.2 t)`, progress dot along the rail. Nothing else moves.
 - Forbidden: dasharray drawing (use index-based drawing), per-element tweens that fight the proxy, fades between objects, rotations of the camera, any second line, any glow. Everything is drawn from one `render(t)` called from a GSAP proxy tween with modifiers (never `onUpdate`).
 

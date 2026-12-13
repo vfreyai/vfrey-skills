@@ -96,11 +96,12 @@ Baloo 2 800 (fallback "Google Sans Flex", sans-serif) for everything. Sizes are 
 ## 7. Motion
 
 Smooth, 30 fps, `render(t)` is a pure function of `t`; cue everything from the voice (`vfrey.timing.words`, line starts), never typed seconds once the voice exists.
-- Camera: `blendShots` in `helpers.md` (`inOutCubic`, small handheld drift). One long move per line, end on a slow orbit. Never locked off; never two fast moves in a row. Lerping between nearly opposite `dir` vectors passes through the middle: add a shot between them.
+- Camera: `blendShots` in `helpers.md` (`inOutCubic`, small handheld drift). One move per line or per beat (a new shot every 2 to 4 s), end on a slow orbit. Never locked off; never two fast moves in a row. The 2D rig's pacing, whip and shake rules apply to `blendShots`. Lerping between nearly opposite `dir` vectors passes through the middle: add a shot between them.
 - Primary: the hero does what the line says. Secondary: followers trail it (`pos(t - 0.3)`). Ambient, in every shot: island bobs, clouds drift, flowers sway (numbers in `reference.md`).
 - Arrivals overshoot (`backOut` .4 to .5 s); lines draw on with `outCubic`; sweeps `inOutCubic` about 1 s. Tags fade 0.22 s in, 0.16 s out.
 - The last image holds 1.5 s while the camera still drifts.
-- Forbidden: shake, whip pans, bloom flashes, spinning without cause, anything that stops the camera.
+- Allowed: a whip of 0.2 to 0.4 s and an impact shake of 0.25 s at most.
+- Forbidden: long shakes, bloom flashes, spinning without cause, anything that stops the camera.
 
 ## 8. Transitions
 

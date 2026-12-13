@@ -2,99 +2,107 @@
   "source": "vfreyai/vfrey-skills",
   "skills": {
     "vfrey": {
-      "hash": "f9f41a35487b9367",
-      "files": 30
+      "hash": "8c63aaf8d2cd9a08",
+      "files": 32
+    },
+    "vfrey-motion": {
+      "hash": "f799f6607a8d9616",
+      "files": 9
+    },
+    "vfrey-physics": {
+      "hash": "421f6a985a84a8ef",
+      "files": 2
     },
     "vfrey-style-blueprint": {
-      "hash": "8fd9f6fde140f27e",
+      "hash": "4f7b69c61f5ecfc5",
       "files": 10
     },
     "vfrey-style-comic-halftone": {
-      "hash": "88a07cd30afde79c",
+      "hash": "4ed49be78d1536e8",
       "files": 12
     },
     "vfrey-style-data-story": {
-      "hash": "0eb2cc7bd1809835",
+      "hash": "8f77c6f0ac83bf25",
       "files": 13
     },
     "vfrey-style-flat-2d": {
-      "hash": "26e43cd791ecc176",
+      "hash": "e03d3be6409cbbaa",
       "files": 11
     },
     "vfrey-style-footage-split": {
-      "hash": "134c28b6a4ac549c",
+      "hash": "76c3fbaff5dfd022",
       "files": 11
     },
     "vfrey-style-isometric": {
-      "hash": "5997d0be112422b5",
+      "hash": "2682e7ede2a7b374",
       "files": 11
     },
     "vfrey-style-kinetic-type": {
-      "hash": "ccc5d5337b21e0fe",
+      "hash": "f70a31ae771afae1",
       "files": 13
     },
     "vfrey-style-low-poly": {
-      "hash": "1db006ee0f97b42f",
+      "hash": "4bca15e70edba3e9",
       "files": 12
     },
     "vfrey-style-map-documentary": {
-      "hash": "3ff6ccd75ea4e554",
+      "hash": "677ac7286ccc730b",
       "files": 12
     },
     "vfrey-style-neon-synthwave": {
-      "hash": "61a654063d35df0b",
+      "hash": "10bba55401aad8f3",
       "files": 12
     },
     "vfrey-style-noir": {
-      "hash": "bc53c80e82c99e93",
+      "hash": "ed831314e370aa53",
       "files": 11
     },
     "vfrey-style-one-line": {
-      "hash": "a3a077fcd98d33c4",
+      "hash": "dfebed8499f8eb66",
       "files": 11
     },
     "vfrey-style-paper-cutout": {
-      "hash": "77de19a7d69f882c",
+      "hash": "2ed9563e70d8f7f7",
       "files": 12
     },
     "vfrey-style-parallax-25d": {
-      "hash": "82c3d993ce4181f3",
+      "hash": "795991eaf87b8438",
       "files": 12
     },
     "vfrey-style-pixel-art": {
-      "hash": "c0a9a00f44a14a42",
+      "hash": "c2b3dd3e7d9c88e0",
       "files": 11
     },
     "vfrey-style-post-comments": {
-      "hash": "c34f1052f9b0ba9e",
+      "hash": "447f1389a5d49aa5",
       "files": 11
     },
     "vfrey-style-real-3d": {
-      "hash": "e1274f6a07776e96",
+      "hash": "e5922f2215dcf9f8",
       "files": 14
     },
     "vfrey-style-screen-demo": {
-      "hash": "be2bb15af5dc5384",
+      "hash": "5e65b1e6abd0524b",
       "files": 11
     },
     "vfrey-style-soft-gradient": {
-      "hash": "bc489b0972643087",
+      "hash": "b51c1142e67d9282",
       "files": 10
     },
     "vfrey-style-storybook": {
-      "hash": "7295a1ee05da0b5f",
+      "hash": "2e38f2464cfce0f4",
       "files": 11
     },
     "vfrey-style-terminal": {
-      "hash": "7306ca1ab96c7555",
+      "hash": "c1ee5ca667a792ed",
       "files": 11
     },
     "vfrey-style-vintage-newspaper": {
-      "hash": "3c9bb2ca83e50d7b",
+      "hash": "8aac678b86656617",
       "files": 11
     },
     "vfrey-style-whiteboard-sketch": {
-      "hash": "a190eb3d06cc44f0",
+      "hash": "8641b17861177ac8",
       "files": 12
     }
   }

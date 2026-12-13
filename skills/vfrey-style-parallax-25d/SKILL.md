@@ -54,7 +54,7 @@ The three rules every vfrey style follows (`frames.still` fails an 8-second hold
 6. Tilt-shift: the middle band sharp, the foreground and background strongly blurred; a blurred foreground object (a wall top, a tree, a barrel) partly framing the shot.
 7. Bloom on lamps, windows, fire and sunlit pale walls; haze or light shafts; floating dust catching the light.
 8. A warm grade and a vignette.
-9. One slow camera move per scene (a crane, a dolly or an orbit of a few degrees), eased in and out, never static, never shaking.
+9. One camera move per shot (a crane, a dolly or an orbit of a few degrees), eased in and out, never static, never shaking for long.
 10. The picture fills the frame to the bottom edge; captions sit on a plate, a flat cream card in the caption band.
 
 ## 2. Palette
@@ -104,7 +104,7 @@ Cards are flat and square-cornered with a hard offset edge (`box-shadow: 6px 6px
 
 ## 7. Motion
 
-- One camera move per scene with `D.move(a, b, t0, t1, t)` (ease in and out): a crane, a dolly (distance 15 to 25% shorter), or an orbit of 10 to 20 degrees of yaw. Never static, never shaking, never two moves in one scene.
+- One camera move per shot (a shot every 2 to 4 s) with `D.move(a, b, t0, t1, t)` (ease in and out): a crane, a dolly (distance 15 to 25% shorter), or an orbit of 10 to 20 degrees of yaw. Never static; a 0.25 s impact shake is fine, never a long one; never two overlapping moves.
 - Beats on words (`pop`, `ease`, a light up over 0.5 s, a swinging bell), one at a time, each done in under a second. Walks are linear in position and finish at a mark; idle characters breathe at 2 frames a second.
 - Everything is a pure function of `t` in `vfrey.onFrame`: no clock, no state from the last frame, seeded random only.
 
@@ -141,7 +141,7 @@ Do: real geometry for everything but characters (flat sprites with crisp pixels 
 Don't (what not to do):
 1. Flat layers with a drop shadow, or scenery made of sprites or stacked 2D cut-outs.
 2. An orthographic (parallel) camera: the world reads flat and isometric. Always perspective.
-3. A static camera, or a shaking one.
+3. A static camera, or a long-shaking one.
 4. Blurry upscaled pixels: no smoothing, no mipmaps on sprites.
 5. Plastic default 3D lighting: a grey ambient, a high noon sun, no colour in the shade.
 6. No shadows, or shadows only under some things.
@@ -153,6 +153,6 @@ Final checklist on the contact sheet (`ffmpeg -v error -y -i "videos/<file>.mp4"
 - [ ] Long sun shadows, characters included; the shade is blue-violet.
 - [ ] Middle band sharp, the rest blurred; a blurred near object in every place.
 - [ ] Bloom, haze and dust in the light; warm grade and vignette.
-- [ ] One slow camera move per place, never still; focus pulls between places.
+- [ ] One camera move per shot, never still; focus pulls between places.
 - [ ] The picture changes on every line and at least every 3 s; frame 0 shows the title and the place.
 - [ ] Numerals only while their line says them; captions on the card in the band.

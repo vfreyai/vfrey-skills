@@ -1,0 +1,110 @@
+<!doctype html>
+<!-- vfrey-motion starter: a process that runs, its steps lit on the words that name them, a calm camera
+     One step per spoken line after the hook (up to six), on a loop. Particles flow round it the whole film (seeded, a pure
+     function of time); a step lights and its label lands when its line is spoken, and the camera cuts to it. The hook shows the
+     whole loop already turning under one slow push; the last line pulls out slowly to the whole cycle; the loop keeps running to the final frame.
+     Labels are each line's key word (from the script); replace them with your own words from vfrey.script.lines.
+     Layout: the loop is drawn inside the stage (the frame outside the caption band, vfrey.captionBox, inside the safe area) and every cut
+     puts the lit step in the stage; the label is fixed on the stage's top, so no text is ever in the caption zone, at any aspect. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+    <link rel="stylesheet" href="vfrey/brand.css" />
+    <script src="vfrey/gsap.min.js"></script>
+    <script src="vfrey/vfrey.js"></script>
+    <script src="vfrey/motion.js"></script>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+      #root { --u: calc(var(--vf-vmin) / 1080); --hot: var(--vf-brand-accent, #ffb02e); position: relative; width: 100%; height: 100%; overflow: hidden; background: #0e1320; color: #f4f1ea; font-family: var(--vf-brand-display, "Baloo 2"), "Noto Sans Arabic", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans JP", sans-serif; }
+      #world, .layer { position: absolute; inset: 0; }
+      .layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #labels { position: absolute; display: grid; place-items: center; overflow: hidden; border-radius: calc(28 * var(--u)); background: #1b2740; }
+      .pfill { grid-area: 1 / 1; align-self: stretch; justify-self: stretch; background: color-mix(in srgb, var(--hot) 35%, transparent); clip-path: inset(0 100% 0 0); }
+      #far { inset: -25%; background: radial-gradient(circle at 50% 40%, #233150 0%, #121a2b 45%, #090c14 100%); }
+      .tag { grid-area: 1 / 1; font-size: calc(78 * var(--u)); font-weight: 800; white-space: nowrap; }
+      #title { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-safe-top); text-align: center; font-size: calc(80 * var(--u)); line-height: 1.04; font-weight: 800; }
+      #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0">
+      <div id="world">
+        <div class="layer" id="far" data-depth="0.3"></div>
+        <div class="layer" id="mid" data-depth="1"><svg id="loop" aria-hidden="true"></svg></div>
+        <div class="layer" id="near" data-depth="1.5"><svg viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="980" cy="260" r="90" fill="#05070c" opacity="0.8" /><circle cx="60" cy="1100" r="120" fill="#05070c" opacity="0.8" /></svg></div>
+      </div>
+      <div id="title"></div>
+      <div id="labels"></div>
+      <div id="captions"></div>
+    </div>
+    <script>
+      const tl = vfrey.timeline();
+      const T = vfrey.timing, END = T.durationSec, W = vfrey.frame.width, H = vfrey.frame.height, VMIN = vfrey.frame.vmin;
+      const NS = "http://www.w3.org/2000/svg", svg = document.getElementById("loop"), labels = document.getElementById("labels");
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("preserveAspectRatio", "none");   // drawn in frame pixels
+      const steps = T.lines.slice(1, 7);
+      // The stage: the frame outside the caption band (above it, or below it when the captions sit at the top), inside the safe area.
+      const SF = vfrey.frame.safe, CB = vfrey.captionBox, GAP = 0.03 * VMIN;
+      const above = { top: SF.top, bottom: CB.top - GAP }, below = { top: CB.bottom + GAP, bottom: H - SF.bottom };
+      const stage = above.bottom - above.top >= below.bottom - below.top ? above : below;
+      const stageH = stage.bottom - stage.top, SY = stage.top + 0.64 * stageH;   // SY: where a lit step sits on screen after a cut
+      // The label plate takes the top of the stage; the loop is drawn in the rest, and fits it.
+      const room = { top: stage.top + 0.23 * stageH, bottom: stage.bottom };
+      const N = Math.max(3, steps.length), CX = W / 2, CY = (room.top + room.bottom) / 2, NODE = 0.057 * VMIN;
+      const RAD = Math.max(0.1 * VMIN, Math.min(0.3 * VMIN, (room.bottom - room.top) / 2 - NODE - 0.02 * VMIN, (W - SF.left - SF.right) / 2 - NODE - 0.02 * VMIN));
+      const at = (k) => ({ x: CX + RAD * Math.sin((k / N) * Math.PI * 2), y: CY - RAD * Math.cos((k / N) * Math.PI * 2) });
+      const add = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); svg.appendChild(n); return n; };
+      const ring = add("circle", { cx: CX, cy: CY, r: RAD, fill: "none", stroke: "#2c3a57", "stroke-width": 0.024 * VMIN });
+      const dots = Array.from({ length: 40 }, () => add("circle", { r: 0.0093 * VMIN, fill: "#7fc8ff" }));
+      const keyWord = (text) => vfMotion.segments(text).filter((p) => /[\p{L}\p{N}]/u.test(p)).map((p) => p.replace(/[^\p{L}\p{N}\p{M}'-]/gu, "")).sort((a, b) => b.length - a.length)[0] || "";
+      // The camera looks at a point of the loop so that it lands at (W / 2, SY) on screen at zoom z: the lit step sits in the stage, not on the captions.
+      const space = vfMotion.space(W, H);
+      const aim = (p, z, to = SY) => { const a = space.aim(p.x, p.y); return { x: a.x, y: a.y - (to - H / 2) / (z * VMIN) }; };
+      Object.assign(labels.style, { left: SF.left + "px", right: SF.right + "px", top: stage.top + 0.03 * stageH + "px", height: 0.2 * stageH + "px" });
+      // A fill crosses the label plate on the words: it steps by 1 / n of the plate on each spoken word of a line (speech drives it), so a line never stands still.
+      const plate = document.createElement("div"); plate.className = "pfill"; labels.appendChild(plate);
+      T.lines.forEach((line, i) => { const ws = vfrey.line(i).words; ws.forEach((w, k) => tl.fromTo(plate, { clipPath: "inset(0 " + (100 * (1 - k / ws.length)).toFixed(2) + "% 0 0)" }, { clipPath: "inset(0 " + (100 * (1 - (k + 1) / ws.length)).toFixed(2) + "% 0 0)", duration: 0.15, ease: "power2.out", immediateRender: false }, w.start)); });
+      const nodes = Array.from({ length: N }, (_, i) => {
+        const p = at(i), node = add("circle", { cx: p.x, cy: p.y, r: NODE, fill: "#1b2740", stroke: "#3b4d72", "stroke-width": 0.0074 * VMIN });
+        const tag = document.createElement("div"); tag.className = "tag"; tag.textContent = steps[i] ? keyWord(steps[i].text) : ""; labels.appendChild(tag);
+        return { node, tag, p };
+      });
+      const whole = { x: CX, y: CY };
+      const starts = steps.map((l) => l.start);
+      // The ring draws itself on the hook; the loop already turns.
+      const len = 2 * Math.PI * RAD;
+      gsap.set(ring, { strokeDasharray: len, strokeDashoffset: len });
+      tl.to(ring, { strokeDashoffset: 0, duration: 0.8, ease: "power2.inOut" }, 0.05);
+      // A step's label lands on its line (moving in, masked), is replaced by the next step's label, and the last one stays.
+      nodes.forEach((n, i) => {
+        tl.fromTo(n.tag, { yPercent: 60, clipPath: "inset(100% 0 0 0)", autoAlpha: 0 }, { yPercent: 0, clipPath: "inset(0% 0 0 0)", autoAlpha: 1, duration: 0.3, ease: "power4.out" }, starts[i] !== undefined ? starts[i] + 0.05 : END);
+        if (starts[i + 1] !== undefined) tl.set(n.tag, { autoAlpha: 0 }, starts[i + 1] + 0.02);
+      });
+      vfrey.onFrame((t) => {
+        const lit = vfMotion.cycle(t, starts).i;
+        nodes.forEach((n, i) => { n.node.setAttribute("fill", i === lit ? "#ffb02e" : i < lit ? "#2d4a7a" : "#1b2740"); });
+        vfMotion.flowOn(t, (u) => at(u * N), { seed: 3, count: dots.length, speed: 0.12, width: 0.0093 * VMIN }).forEach((p, i) => { dots[i].setAttribute("cx", p.x.toFixed(1)); dots[i].setAttribute("cy", p.y.toFixed(1)); dots[i].setAttribute("opacity", (0.35 + 0.65 * p.a).toFixed(3)); });
+      });
+      vfMotion.typeIn(tl, vfMotion.kinetic("#title", vfrey.script.title), 0.05, { style: "rise" });
+      tl.to("#title", { yPercent: -150, autoAlpha: 0, duration: 0.3, ease: "power3.in" }, Math.max(1.2, (starts[0] || 2) - 0.3));
+      const rig = vfMotion.rig({ world: "#world" });
+      // Calm: the loop runs and the steps light, the camera rests. One slow push on the hook, a cut to each step on its line (2.5 s apart at
+      // least; a step that comes sooner is lit but not framed), a cut to the whole loop on the last line. No orbit, no per-line move.
+      const hook = aim(whole, 1, CY);
+      rig.shot(0, { x: hook.x, y: hook.y, zoom: 1, dur: 0 }).push(0.05, { zoom: 1.1, dur: 1.4, name: "hook" });
+      // Calm camera: a framing lasts 2.5 s or longer, so a cut that would come sooner is skipped; the camera rests between cuts.
+      let lastCut = 0.05;
+      const cutTo = (t, spec) => { if (t - lastCut < 2.5) return false; rig.cut(t, spec); lastCut = t; return true; };
+      steps.forEach((l, i) => {
+        if (!(i === steps.length - 1 && T.lines.length - 1 === i + 1)) cutTo(Math.max(0, l.start - 0.1), { ...aim(nodes[i].p, 1.5), zoom: 1.5 });
+      });
+      // The payoff: cut to the whole loop on the last line; the rig's own creep (0.6 % a second, outward) is the slow pull.
+      const lastStart = T.lines[T.lines.length - 1].start;
+      cutTo(Math.max(0, lastStart - 0.1), { ...aim(whole, 1, CY), zoom: 1 });
+      rig.fill(0, END).mount();
+      rig.keepInFrame(".tag");
+      vfrey.captions("#captions", { style: "box" });
+    </script>
+  </body>
+</html>

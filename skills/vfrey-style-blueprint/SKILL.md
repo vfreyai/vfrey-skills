@@ -104,11 +104,12 @@ Shot types (camera = viewBox station): A wide sheet; B joint close-up (DETAIL bu
 ## 7. Motion
 
 Smooth, like a camera on a drawing table.
-- Camera by `viewBox` from a proxy `{x, y, w}` (`h = w * 1336 / 1080`); `onUpdate` sets the viewBox and `--k = w / 1080`. Stations: `[time, {x,y,w}]`; moves `power3.inOut`, about 1.2 s; holds are slow `sine.inOut` drifts of 3% in `w` (never static). One idea per station; wide shot first and last. Zoom w 1000 to 2100.
+- Camera by `viewBox` from a proxy `{x, y, w}` (`h = w * 1336 / 1080`); `onUpdate` sets the viewBox and `--k = w / 1080`. Stations: `[time, {x,y,w}]`; moves `power3.inOut`, about 1.2 s; holds are slow `sine.inOut` drifts of 3% in `w` (never static). One idea per station; wide shot first and last. Zoom w 1000 to 2100; a punch to w 900 is fine, and a new station every 2 to 4 s.
 - Construction lines draw 0.4 s before outlines; labels fade in 0.4 s after their line; a legend row fades from .3 to 1 in 0.4 s at first use; arrows fade in 0.4 s then flow.
 - Pulse a quantity (yoyo opacity) on the word that names it.
 - Everything is a function of timeline time; cue from `vfrey.timing.words` with a regex helper (`W(/tension/i, line)`), never hard-coded seconds for words.
-- Forbidden: bounce, elastic easing, rotation of the sheet, 3D camera moves, glow, blur.
+- Forbidden: bounce, elastic easing, rotation of the sheet, 3D camera moves, glow, blur. The rig adapts: its orbit is off here; pushes, trucks and a whip are fine, with `blur: 0` (no rack focus).
+- Camera and shots: use the vfrey-motion rig (`vfrey/motion.js`) inside these rules.
 
 ## 8. Transitions
 

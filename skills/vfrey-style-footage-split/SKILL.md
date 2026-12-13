@@ -106,8 +106,9 @@ The footage moves by itself; the scene moves little.
 - Key phrase: words rise 50 px and fade in, 0.45 s `power3.out`, 0.08 s apart, 0.1 s before the sentence; out 0.25 s `power2.in` before the next.
 - Dots: the spoken one fills yellow with `back.out(3)`, 0.25 s.
 - Tag in 0.5 s; seam draws from the left 0.6 s at the start.
-- Footage: one push-in 1.0 to 1.06 on the inner wrapper (`#zoom`), linear, the whole film. Never animate the `<video>` element itself, never call `play()`, `pause()` or seek it.
-- Forbidden: shaking the footage, speed ramps the person did not ask for, `repeat: -1`, flashes, more than one zoom.
+- Footage: a push-in 1.0 to 1.06 on the inner wrapper (`#zoom`), linear, the whole film; a hook punch (1.0 to 1.15 in 0.6 s) and a cut to a new framing per shot are fine on the same wrapper. Never animate the `<video>` element itself, never call `play()`, `pause()` or seek it.
+- Camera and shots: use the vfrey-motion rig (`vfrey/motion.js`) on `#zoom` and the scene layers, inside these rules.
+- Forbidden: shaking the footage (a 0.25 s impact shake on the scene layers is fine), speed ramps the person did not ask for, `repeat: -1`, flashes, two zoom tweens overlapping on `#zoom`.
 
 ## 8. Transitions
 

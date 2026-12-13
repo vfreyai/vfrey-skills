@@ -1,6 +1,6 @@
 # Low-poly 3D: code to copy
 
-The three.js plumbing (install, bundle, page shell, the `modifiers` proxy tween, the on-screen error box) is the Real 3D style's: read `vfrey-style-real-3d` (`SKILL.md`, `helpers.md`, `scene-starter.js`) first and do not repeat it. Put these blocks in `src/scene.js` (bundled to `scenes/<idea>/scene3d.js`) and use the page shell below instead of that style's shell. Globals from the page: `vfrey`, `gsap`, `tl`.
+The three.js plumbing (install, bundle, page shell, the `modifiers` proxy tween, the on-screen error box) is the Real 3D style's: read `vfrey-style-real-3d` (`SKILL.md`, `helpers.md`, `scene-starter.js`) first and do not repeat it. Things that fall, bounce or collide: bake the physics as the `vfrey-physics` skill says. Put these blocks in `src/scene.js` (bundled to `scenes/<idea>/scene3d.js`) and use the page shell below instead of that style's shell. Globals from the page: `vfrey`, `gsap`, `tl`.
 
 ## Page shell
 

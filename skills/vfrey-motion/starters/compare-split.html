@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- vfrey-motion starter: A vs B on one clock, a split screen that runs, with a cut to each side and a calm camera
+     The two things the title compares ("A vs B", "A or B") get a side each (the first named reads first: left, or right in
+     Arabic and Hebrew). Both run on one shared clock: A finishes one job at a time, B several at once, so the difference is seen,
+     not said. Shots: wide split on the hook (one slow push), a cut to A when the script names it, a cut to B, back to the split,
+     one slow pull out on the last line; the camera rests between cuts. Replace the two machines with your subject; keep the shared clock and the shot plan. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+    <link rel="stylesheet" href="vfrey/brand.css" />
+    <script src="vfrey/gsap.min.js"></script>
+    <script src="vfrey/vfrey.js"></script>
+    <script src="vfrey/motion.js"></script>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+      #root { --u: calc(var(--vf-vmin) / 1080); --a: var(--vf-brand-primary, #ff6b4a); --b: var(--vf-brand-accent, #3fd0c9); position: relative; width: 100%; height: 100%; overflow: hidden; background: #0f1218; color: #f5f2ea; font-family: var(--vf-brand-display, "Baloo 2"), "Noto Sans Arabic", "Noto Sans Devanagari", "Noto Sans JP", sans-serif; }
+      #world, .layer { position: absolute; inset: 0; }
+      #far { inset: -25%; background: radial-gradient(ellipse 40% 30% at 30% 38%, color-mix(in srgb, var(--a) 20%, transparent), transparent 70%), radial-gradient(ellipse 40% 30% at 70% 38%, color-mix(in srgb, var(--b) 20%, transparent), transparent 70%), linear-gradient(#141a24, #0b0e13); }
+      .side { position: absolute; top: 14%; height: 40%; width: 44%; border-radius: calc(28 * var(--u)); background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 calc(3 * var(--u)) rgba(255,255,255,0.08); overflow: hidden; }
+      .side.left { left: 4%; } .side.right { right: 4%; }
+      .name { position: absolute; left: 0; right: 0; top: 4%; text-align: center; font-size: calc(54 * var(--u)); font-weight: 800; text-transform: uppercase; }
+      .lane { position: absolute; left: 10%; right: 10%; height: 9%; border-radius: calc(20 * var(--u)); background: rgba(255,255,255,0.07); overflow: hidden; }
+      .fill { position: absolute; inset: 0; transform-origin: 0 50%; }
+      .worker { position: absolute; width: calc(56 * var(--u)); height: calc(56 * var(--u)); border-radius: 50%; background: #fff; }
+      #divider { position: absolute; left: 50%; top: 12%; height: 44%; width: calc(6 * var(--u)); margin-left: calc(-3 * var(--u)); background: rgba(255,255,255,0.25); }
+      #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0">
+      <div id="world">
+        <div class="layer" id="far" data-depth="0.3"></div>
+        <div class="layer" id="mid" data-depth="1">
+          <div id="divider"></div>
+          <div class="side" id="sideA"><div class="name" id="nameA"></div></div>
+          <div class="side" id="sideB"><div class="name" id="nameB"></div></div>
+        </div>
+      </div>
+      <div id="captions"></div>
+    </div>
+    <script>
+      const tl = vfrey.timeline();
+      const T = vfrey.timing, END = T.durationSec;
+      const rig = vfMotion.rig({ world: "#world" });
+      // The two names from the title ("A vs B", "A or B", "A và B", "A o B"...). No match: the sides show no name; write your own from the script.
+      const pair = vfrey.script.title.split(/\s+(?:vs\.?|versus|or|và|hay|o|ou|oder|или|या|أم|و)\s+/i).map((s) => s.replace(/[?:!.,"«»¿¡].*$|^[^\p{L}\p{N}]+/gu, "").trim());
+      const named = pair.length >= 2 && pair[0] && pair[1];
+      const sides = vfMotion.sides(rig.dir);
+      const A = document.getElementById("sideA"), B = document.getElementById("sideB");
+      A.classList.add(sides.a); B.classList.add(sides.b);
+      document.getElementById("nameA").textContent = named ? pair[0].split(/\s+/).slice(-2).join(" ") : "";
+      document.getElementById("nameB").textContent = named ? pair[1].split(/\s+/).slice(0, 2).join(" ") : "";
+      // Three jobs per side. A: one worker that switches between them. B: one worker per job. Drawn from one shared clock.
+      const lanes = (side, color) => [0, 1, 2].map((j) => {
+        const lane = document.createElement("div"); lane.className = "lane"; lane.style.top = 28 + j * 22 + "%";
+        const fill = document.createElement("div"); fill.className = "fill"; fill.style.background = color; lane.appendChild(fill); side.appendChild(lane);
+        return fill;
+      });
+      const fa = lanes(A, "var(--a)"), fb = lanes(B, "var(--b)");
+      const wa = document.createElement("div"); wa.className = "worker"; A.appendChild(wa);
+      const wb = [0, 1, 2].map(() => { const w = document.createElement("div"); w.className = "worker"; B.appendChild(w); return w; });
+      const START = (T.lines[1] || T.lines[0]).start;
+      // Layout is measured once, now, before anything moves (never inside a frame), against the root's own box: the same shares of the frame
+      // whatever size the page is laid out at (a 480 px draft or the full render).
+      const rootBox = document.getElementById("root").getBoundingClientRect(), side = Math.min(rootBox.width, rootBox.height) || 1;
+      const centre = (el) => { const r = el.getBoundingClientRect(); return { x: (r.left + r.width / 2 - (rootBox.left + rootBox.width / 2)) / side, y: (r.top + r.height / 2 - (rootBox.top + rootBox.height / 2)) / side }; };
+      const onA = centre(A), onB = centre(B), both = { x: 0, y: (onA.y + onB.y) / 2 };
+      const aw = A.clientWidth, ah = A.clientHeight, bw = B.clientWidth, bh = B.clientHeight;
+      vfrey.onFrame((t) => {
+        const c = vfMotion.split(t, { t0: START, rate: 0.45 });
+        // A: one job at a time, a third of the speed overall; switching every 0.6 clock units.
+        const slot = Math.floor(c / 0.6), job = slot % 3;
+        fa.forEach((f, j) => { const done = Math.floor(slot / 3) * 0.2 + (j < job ? 0.2 : j === job ? ((c % 0.6) / 0.6) * 0.2 : 0); f.style.transform = `scaleX(${Math.min(1, done % 1.2).toFixed(4)})`; });
+        wa.style.transform = `translate(${(0.08 * aw).toFixed(1)}px, ${((0.28 + job * 0.22 - 0.01) * ah).toFixed(1)}px)`;
+        // B: all three at once, each at A's full speed.
+        fb.forEach((f, j) => { f.style.transform = `scaleX(${Math.min(1, (c * 0.34 * (1 + j * 0.04)) % 1.2).toFixed(4)})`; });
+        wb.forEach((w, j) => { w.style.transform = `translate(${(0.08 * bw).toFixed(1)}px, ${((0.28 + j * 0.22 - 0.01) * bh).toFixed(1)}px)`; });
+      });
+      // Arrivals: the two sides slide in from their own edges (decelerating), the divider draws down.
+      tl.fromTo(A, { xPercent: sides.a === "left" ? -70 : 70 }, { xPercent: 0, duration: 0.5, ease: "power4.out" }, 0.05);
+      tl.fromTo(B, { xPercent: sides.b === "left" ? -70 : 70 }, { xPercent: 0, duration: 0.5, ease: "power4.out" }, 0.12);
+      tl.fromTo("#divider", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.4, ease: "power2.inOut" }, 0.2);
+      // Shots: cued on the words that name A and B (the first time each is said after the hook), else on lines 1 and 2.
+      const firstWord = (name, after, fallback) => { const k = (name || "").toLowerCase().split(/\s+/)[0]; const w = k ? T.words.find((x) => x.start >= after && x.text.toLowerCase().includes(k)) : null; return w ? w.start : fallback; };
+      const L = T.lines.length, line = (i) => T.lines[Math.max(0, Math.min(L - 1, i))];
+      const tA = firstWord(named && pair[0], line(1).start - 0.01, line(1).start);
+      const tB = Math.max(tA + 2.6, firstWord(named && pair[1], tA + 0.5, line(Math.min(2, L - 1)).start));
+      const tBoth = Math.max(tB + 2.6, line(Math.min(L - 2, 4)).start);
+      // Calm: the two machines run, the camera rests. One slow push on the hook, then a cut to A, a cut to B, a cut back to the split,
+      // each on its word and 2.5 s apart at least, and one slow pull on the last line. No whip, no per-line shot.
+      rig.shot(0, { x: both.x, y: both.y, zoom: 1, dur: 0 }).push(0.05, { zoom: 1.1, dur: 1.4, name: "hook" });
+      // Calm camera: a framing lasts 2.5 s or longer, so a cut that would come sooner is skipped; the camera rests between cuts.
+      let lastCut = 0.05;
+      const cutTo = (t, spec) => { if (t - lastCut < 2.5) return false; rig.cut(t, spec); lastCut = t; return true; };
+      cutTo(tA - 0.1, { x: onA.x, y: onA.y, zoom: 1.5, name: "A" });
+      cutTo(tB - 0.1, { x: onB.x, y: onB.y, zoom: 1.5, name: "B" });
+      cutTo(tBoth, { x: both.x, y: both.y, zoom: 1.08, name: "split" });
+      if (line(L - 1).start - lastCut >= 2.5) rig.pull(line(L - 1).start, { x: both.x, y: both.y, zoom: 0.95, dur: END - line(L - 1).start + 1, name: "payoff" });
+      rig.fill(0, END).mount();
+      rig.keepInFrame(".name");
+      vfrey.captions("#captions", { style: "box" });
+    </script>
+  </body>
+</html>

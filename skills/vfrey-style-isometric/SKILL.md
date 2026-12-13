@@ -110,9 +110,10 @@ Caption call: `vfrey.captions("#captions", { style: "box", font: '"Google Sans F
 
 - Smooth, slow, weighty.
 - Easing: camera between dioramas `power2.inOut`, the big dive `power3.inOut`, slow drifts `sine.inOut`; the marker leg `power1.inOut`; iris `power2.inOut`; entrances (a chip) a 0.2 s fade or none.
-- Every move starts before the marker leg so the camera leads. The camera focus is `P(...)` of the next object; a move never exceeds 2.2 zoom change per second.
+- Every move starts before the marker leg so the camera leads. The camera focus is `P(...)` of the next object; a glide never exceeds 2.2 zoom change per second (a whip is the exception: 0.15 to 0.3 s, `blur: 0`).
 - Trail width and marker scale follow `1 / k^0.6` (`--lw`) so they read at every zoom.
-- Forbidden: whip pans, shakes, rotation of the world (the angle is fixed), perspective, bounce easing, `repeat: -1`, negative timeline positions, callbacks that toggle state (use `tl.set`), blur filters.
+- Camera and shots: use the vfrey-motion rig (`vfrey/motion.js`) inside these rules; its orbit is off (the angle is fixed), trucks, pushes, a whip and a 0.25 s impact shake are fine.
+- Forbidden: long shakes, rotation of the world (the angle is fixed), perspective, bounce easing, `repeat: -1`, negative timeline positions, callbacks that toggle state (use `tl.set`), blur filters.
 - Durations, ambient motion and camera code (`camTo`, painting from `vfrey.onFrame`) are in `reference.md`; ambient repeats are finite.
 
 ## 8. Transitions

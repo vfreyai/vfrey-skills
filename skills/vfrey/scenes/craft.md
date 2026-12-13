@@ -4,7 +4,7 @@ Read this before you design a scene; it is about the picture (commands are in `.
 
 ## 1. Plan before you write HTML
 
-1. Mark the **picture moments** in the script: the hook, each claim, the turn, the last line. Something on screen changes at every beat (`vfrey.timing.beats`); nothing sits unchanged for more than about 3 s.
+1. Mark the **picture moments** in the script: the hook, each claim, the turn, the last line. Something on screen changes at every beat (`vfrey.timing.beats`); nothing sits unchanged for more than about 1.5 s (planned holds aside), and a new shot comes at least every 4 s. Write the shot list first: vfrey-motion's SKILL.md.
 2. Pick **one idea for the picture** that is not a text slide: two objects compared, a counter, a diagram that builds, a stick figure acting it out. Words are already in the voice and the captions; the picture must add something the words do not.
 3. Write the look as CSS variables on `#root` before coding (ground, ink, one accent, one display font, one body font, a corner radius) and use only those.
 4. Build in order: ground, big shapes, text, motion.
@@ -63,20 +63,20 @@ Sizes are fractions of `vmin` (`calc(var(--vf-vmin) * 0.2)`); pixels are for a 1
 - A ground, an ink, one accent, at most one support color, chosen from the subject (its era, materials, place). Pure white grounds with blue accents and dark purple gradients with neon are where unprompted scenes land; use them only when the idea is that.
 - Full-screen linear gradients on dark grounds band after compression: use a solid, a radial gradient, or a solid with a local glow.
 - Accents: 15 to 25 % opacity for atmosphere (5 % vanishes), full strength for the focal element.
-- Change the ground between acts (hook, explanation, payoff) with a quick flood.
+- Change the ground between acts (hook, explanation, payoff), at most two or three times a film; a colour flood between every beat is a tell (vfrey-motion's unslop.md).
 
 ## 5. Motion principles
 
 The timeline is `vfrey.timeline()`, one paused GSAP timeline. Cue with `vfrey.onLine(i, (tl, t) => ...)`, `vfrey.onWord(i, ...)` or `vfrey.at(sec, ...)`; every tween takes its position `t`. Frames are a function of timeline time, so never use `Date.now`, `requestAnimationFrame`, CSS animations or `Math.random()` (use a seeded generator written inline if you need scatter).
 
-- **Ease by role.** Arrivals `power4.out`, `expo.out`; camera moves and floods `power2.inOut`; exits `power3.in`; linear only for rotation, progress, constant speed. The same `power2.out` 0.5 s on everything looks generated.
+- **Ease by role.** Arrivals `power4.out`, `expo.out` (they decelerate); camera moves and floods `power2.inOut`; exits `power3.in` (they accelerate); linear only for rotation, progress, constant speed. The same `power2.out` 0.5 s on everything looks generated.
 - **Durations.** Fast moves 0.3 to 0.6 s; exits 40 to 50 % shorter than entrances; under 0.2 s reads as a glitch.
 - **Overlap.** Start the next element when the previous is 30 to 50 % done. Stagger letters one frame, words 60 to 120 ms, list items 40 to 80 ms.
-- **Springs.** `back.out(1.4)` or `elastic.out(1, 0.5)` for position and size of characters and objects, not UI. Opacity and color never bounce.
-- **Titles land dead still.** Move the next element or the world behind instead. Do not let a headline creep with a slow scale, breathe, float or pulse; those are fillers.
+- **Springs.** `back.out(1.4)` or `elastic.out(1, 0.5)` for position and size of characters and objects, not UI, on fewer than one move in ten. Opacity and color never bounce. Nothing grows from scale 0, and a fade alone is not an entrance.
+- **Titles land dead still.** Move the next element or the world behind instead. Do not let a headline creep with a slow scale, breathe, float or pulse; those are fillers. The camera keeps moving the world behind it (vfrey/motion.js, a `rig.hold` marks the read).
 - **Vary the entrance:** per-word blur-in (`filter: blur(6px)` to 0, 0.13 s, 0.07 s apart), a mask or `clip-path` reveal, a wipe, a drop with a squash, a count-up, a self-drawing line (`strokeDashoffset`).
-- **Motion that earns its place:** an object doing what the line says, a slow push on a background (3 to 5 degrees or 2 to 4 % scale over seconds), a diagram building.
-- **Hold to read:** about 0.5 s plus 0.3 s per word; the last line holds at least 1.5 s, and the final tween ends before the film does (voice length plus 0.3 s).
+- **Motion that earns its place:** an object doing what the line says, a mechanism or flow that runs, a camera that pushes, trucks and whips to what the line names (vfrey/motion.js), a diagram building. A sway of a few pixels is not motion.
+- **Hold to read:** about 0.5 s plus 0.3 s per word; the last line stays on screen at least 1.5 s while the camera still eases (a pull-out); no frozen end card longer than 1.4 s.
 - **Transitions have a cause** (a shape grows into the next ground, blur out and in, a color flood, the figure pushes the panel off); two or three kinds per short. Do not crossfade between unrelated scenes.
 - **Move with transforms** (`x`, `y`, `scale`, `rotation`, `opacity`, `clipPath`, `filter`). Do not animate `left`, `top`, `width` or `height`; they relayout and jitter.
 - **Never fight the timeline.** One tween per property per element at a time; use `fromTo` rather than `from` when an element is shown twice; a `tl.set(el, { opacity: 0 }, end)` hard-kills a hidden element so no stale frame stays; do not tween `visibility` with `.to` (use `set`).
@@ -124,7 +124,8 @@ A three.js, WebGL or `<canvas>` picture must be a pure function of time:
 1. **Draw from `vfrey.onFrame((t) => draw(t))`**, not GSAP's `onUpdate` (which does not fire on the renderer's seeks, so the film freezes). `draw` depends on `t` only: no `Date.now()`, `requestAnimationFrame` or state from the last frame. Tween a plain object (`tl.to(state, { x: 1, duration: 4 }, 0)`) and read it in `onFrame`.
 2. **Keep the drawing buffer:** `new THREE.WebGLRenderer({ canvas, preserveDrawingBuffer: true })`, or the frame can be blank.
 3. **Bundle libraries into one classic script** (`dist/scene.js` with the esbuild line below; no `import` from a package, no CDN), loaded with a plain `<script>` after `vfrey/gsap.min.js` and `vfrey/vfrey.js`; size the renderer from `vfrey.frame`.
-4. **Name text you draw yourself** (not DOM or 2D `fillText`): `vfrey.drew("THE WORDS")` per string, or `data-vfrey-text="the words"` on the SVG group.
+4. **Physics (things that fall, bounce, collide, stack):** never step a live simulation per frame. Bake it once from t = 0 with a fixed step and look the pose up by `t`: the vfrey-physics skill has the starters; without it, step once with a fixed 1/60 s step, record every body, and read the pose by `t`.
+5. **Name text you draw yourself** (not DOM or 2D `fillText`): `vfrey.drew("THE WORDS")` per string, or `data-vfrey-text="the words"` on the SVG group.
 
 Fixed chrome a style shows in every video (a "FORCE KEY" cell, a "SIMPLIFIED MAP" note) carries `data-vfrey-keep` in its starter, so it is not taken for leftover demo text; keep the attribute when you keep the element, and never put it on text that should say something about this video. Text on a moving plane goes in `vfrey.keepInFrame(elements)`, hidden at the frame edge instead of cut (`frames.off-frame`).
 

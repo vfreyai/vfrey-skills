@@ -109,8 +109,9 @@ Caption plate: `top: var(--vf-caption-at)`, `height: var(--vf-caption-h)`, side 
 - Feel: smooth, springy, 30 fps, never stepped. Everything is a pop, a hop or a wipe.
 - Easing: entrances `back.out(1.8)` (pops) or `back.out(1.3)` (slides), 500 to 700 ms; value changes `power2.out` 1.4 to 1.6 s; camera `power1.inOut`; landings `bounce.out` 220 to 450 ms; wipes `power2.inOut` 600 ms.
 - Entrances begin 0.2 s before their spoken word (find the word by text, never by index). The subject is on screen within 0.3 s of an act starting. The payoff holds 1.5 s or more; the last picture holds to the end.
-- Camera: a CSS transform on `.cam` (scale 1.0 to 1.1 over the act, a 10 to 24 px pan, the background drifting the other way). Never a whip or shake.
-- Forbidden: stepped or limited-frame animation, motion blur, rotation of whole scenes, zooms past 1.1, anything that eases `linear` except the clock.
+- Camera: a CSS transform on `.cam` (slow push 1.0 to 1.1 over the act, a punch to 1.15 to 1.25 on a hook or reveal, a 10 to 24 px pan, the background drifting the other way). A new framing per beat is fine, and so is a whip and a short impact shake (0.25 s at most); the rig's whip runs with `blur: 0` here.
+- Camera and shots: use the vfrey-motion rig (`vfrey/motion.js`) inside these rules.
+- Forbidden: stepped or limited-frame animation, motion blur, rotation of whole scenes, anything that eases `linear` except the clock.
 
 ## 8. Transitions
 

@@ -106,6 +106,7 @@ Shot types (A post hook, B fold + comment, C next comment, D takeaway) are drawn
 - Post in: from y +60, scale .96, opacity 0, 0.6 s `power3.out` at 0; credit bar drops in 0.5 s.
 - Fold, comment in, comment out and ambient motion (numbers and eases) are in `reference.md`.
 - Reading: each word of the card being read turns from grey `#8e95a6` to ink as the voice reaches it, with a short accent marker under the spoken word (0.2 s `power2.out`). It keeps a long post or comment moving under the voice, so `frames.still` (8 s of one picture while the voice speaks) never fails the starter; keep it, or give a long hold another motion.
+- Camera and shots: a slow push or truck of the card stack with the vfrey-motion rig (`vfrey/motion.js`) fits; its whip and shake are off here.
 - Holds: a card stays until the next, at least 2.5 s each; cut long threads rather than flash cards.
 - Forbidden: typing the text letter by letter, shaking cards, `repeat: -1`, flashing, spinning, cards flying across the caption plate.
 

@@ -106,9 +106,9 @@ Upper case in ransom text, sentence case in captions; tracking 0; chip rotation 
 
 - Stop-motion: puppets step at 6 to 8 fps (`steps(t0, t1, fps, fn)` with `tl.set`), travel uses `ease: "steps(N)"`, N = duration * 8; camera and sheet transitions are smooth.
 - Entrance: a pop is two stop frames, not eased; ransom chips pop 0.03 to 0.055 s apart. Subjects are on screen within 0.3 s of a sheet start.
-- Camera: `cam(sc, t, dur, A, B, ease, origin)`; 4 to 7% zoom, 70 to 170 px pan per sheet, `sine.inOut`. The last picture holds 1.5 s or more.
+- Camera: `cam(sc, t, dur, A, B, ease, origin)`; 4 to 7% zoom, 70 to 170 px pan per sheet, `sine.inOut`; a hook punch to 1.15 and a new framing per beat are fine, a whip runs smooth with `blur: 0`, and an impact shake (0.25 s at most) steps at the puppet fps. Camera and shots: use the vfrey-motion rig (`vfrey/motion.js`) inside these rules. The last picture holds 1.5 s or more.
 - Counters: tween a plain object on a stepped ease, write the text from `vfrey.onFrame`, never from a tween callback. Walk cycle and pose numbers: `reference.md`.
-- Forbidden: smooth eased puppet motion, two idle loops running on one joint, a `fromTo` with `autoAlpha: 1` (it shows its element from time 0), spinning or scaling whole sheets continuously, shaking.
+- Forbidden: smooth eased puppet motion, two idle loops running on one joint, a `fromTo` with `autoAlpha: 1` (it shows its element from time 0), spinning or scaling whole sheets continuously, long shaking.
 
 ## 8. Transitions
 

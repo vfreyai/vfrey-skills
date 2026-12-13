@@ -1,0 +1,15 @@
+{
+  "title": "2-stroke vs 4-stroke engines",
+  "hook": "What is the difference between a 2-stroke and a 4-stroke engine?",
+  "lines": [
+    "What is the difference between a 2-stroke and a 4-stroke engine?",
+    "A 4-stroke engine needs two full turns of the crank for one power stroke.",
+    "First intake pulls in fuel and air, then compression squeezes it.",
+    "The spark gives the power stroke, and exhaust pushes the burnt gas out through a valve.",
+    "A 2-stroke engine does all of that in one turn, with ports instead of valves.",
+    "So it fires every turn: more power for its size, but more smoke.",
+    "Twice the power strokes, half the parts: that is the 2-stroke trade."
+  ],
+  "hashtags": ["#engines", "#howitworks", "#mechanics"],
+  "subject": "2-stroke vs 4-stroke engines"
+}

@@ -106,7 +106,7 @@ Captions sit on a plate (the sticky note) in vfrey's band (`--vf-caption-at`); t
 - Feel: hand speed; the primary motion is the marker line, eased `power1.inOut`; no stepping, no bounce.
 - Strokes last `length / speed` (1500 to 1800 px/s), clamped 0.05 to 1.3 s, scaled to fill the window exactly. A person takes 0.8 to 1.6 s; a label 0.3 to 0.6 s; a chart 1.5 to 3 s. Emphasis: circle a word, underline in red, an arrow with a label.
 - Exits: written things are removed by `fade(g, t, 0.4)` or by the next transition, never a slide.
-- Camera: one `#cam` wrapper around art, pen and eraser; origin `540px <noteY>px`; slow scale push to 1.05 or 1.08 (legs in `reference.md`), back to 1.0 at each scene change. The pen glides between strokes.
+- Camera: one `#cam` wrapper around art, pen and eraser; origin `540px <noteY>px`; slow scale push to 1.05 or 1.08 (legs in `reference.md`), a hook punch to 1.15, trucks along the board, back to 1.0 at each scene change; a whip runs with `blur: 0`. Camera and shots: use the vfrey-motion rig (`vfrey/motion.js`) inside these rules. The pen glides between strokes.
 - Every beat starts when its word is spoken; the next drawing starts within 0.3 s of a line starting; hold the finished drawing until the next transition.
 - Forbidden: sliding or popping drawings in whole, scale bounces, rotating drawings, any motion that is not either a drawn stroke or the camera/pen.
 

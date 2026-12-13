@@ -4,7 +4,7 @@
 
 Make short videos and research social media by asking your coding agent. This is the vfrey skill for Claude Code, Codex, Cursor, Gemini CLI and Grok. It tells the agent how to write the script, build the scenes, add captions, voice and music, and render the video on your own machine. It also runs vfrey search: creators, trends and competitors on TikTok, Instagram, YouTube and Reddit.
 
-Version 1.0.0-beta.13. Generated from the vfrey release; do not edit by hand.
+Version 1.0.0-beta.14. Generated from the vfrey release; do not edit by hand.
 
 ## Install
 
@@ -74,7 +74,7 @@ The sample films and previews here were made by AI agents, mostly Claude Sonnet 
 
 ## Downloads
 
-- [vfrey-complete.zip](https://github.com/vfreyai/vfrey-skills/releases/latest/download/vfrey-complete.zip): The vfrey skill and all 23 styles.
+- [vfrey-complete.zip](https://github.com/vfreyai/vfrey-skills/releases/latest/download/vfrey-complete.zip): The vfrey skill (with vfrey-motion and vfrey-physics) and all 23 styles.
 - [vfrey-styles-all.zip](https://github.com/vfreyai/vfrey-skills/releases/latest/download/vfrey-styles-all.zip): All 23 styles, without the vfrey skill.
 - [vfrey-bundle-illustrated.zip](https://github.com/vfreyai/vfrey-skills/releases/latest/download/vfrey-bundle-illustrated.zip): Drawn, painted and cut-paper looks. 7 styles.
 - [vfrey-bundle-3d.zip](https://github.com/vfreyai/vfrey-skills/releases/latest/download/vfrey-bundle-3d.zip): Cameras that fly through lit objects, toy worlds and maps. 5 styles.

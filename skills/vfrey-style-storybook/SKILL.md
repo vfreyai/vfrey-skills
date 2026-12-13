@@ -104,7 +104,7 @@ Captions sit on a plate (the paper strip), never over a subject; vfrey draws the
 - Feel: calm, smooth, never snappy; one paused GSAP timeline.
 - Easing: `power2.inOut` and `sine.inOut` for almost everything, `power2.out` landings, `back.out(2)` small pops, linear only for slow drifts.
 - Durations are in `reference.md` (title brush-on is `clip-path: inset(0 100% 0 0)` to `inset(0 -2% 0 0)`).
-- Camera: a slow push-in per page (scale 1.2 to 1.35 or 1.42 to 1.75) with the focus point landing at a chosen screen position, parallax by the layer factors; never a pan faster than 40 px a second.
+- Camera: a slow push-in per page (scale 1.2 to 1.35 or 1.42 to 1.75) with the focus point landing at a chosen screen position, parallax by the layer factors; never a pan faster than 40 px a second. The rig adapts: slow pushes, pulls, trucks and a rack focus fit; no whip, shake or punch (calm look); a page may take two framings.
 - Ambient motion numbers are in `reference.md`.
 - Forbidden: snappy ease-outs on the character, bounces larger than a small pop, infinite repeats (compute finite counts from the page length), `will-change` with zoom (blurry), animated big filters (re-run per frame), text over artwork.
 
