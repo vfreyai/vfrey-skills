@@ -98,7 +98,7 @@ Captions sit on a plate, never over a subject; vfrey draws them in a band (`--vf
 
 - Smooth 30 fps, with 12 stepped jitter frames only inside a glitch cut and 4 flicker frames when a tube strikes.
 - Easing: draw-on `power2.inOut`; chrome word pop `back.out(2)`; titles `power3.out`; drifts `none`; breathing `sine.inOut`. Durations in `reference.md`.
-- Every scene keeps moving until the next cut starts (sparks, wave, grid, spin). Camera: scale 1 to 1.05 to 1.07 per scene (`drift`); no pans. Ambient numbers in `reference.md`.
+- Every scene keeps moving until the next cut starts (sparks, wave, grid, spin). Camera: scale 1 to 1.05 to 1.07 per scene (`drift`), a hook punch to 1.15, short trucks fine; a glitch cut is the whip (no extra blur filter). Ambient numbers in `reference.md`.
 - Forbidden: a fromTo with a from-state at a later time without `immediateRender: false`; animating a node that has a `transform` attribute (use a static outer group); per-path filters; linear easing on entrances; slow fades between scenes; anything that is not on the 30 fps frame clock.
 
 ## 8. Transitions

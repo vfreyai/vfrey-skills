@@ -92,7 +92,7 @@ Sentence case, tracking 0 (0.06 to 0.08 em only on tiny caps labels). Caption pl
 ## 7. Motion
 
 Smooth, never stepped. Camera and cursor are pure functions of time (keyframe lists in `starter.html`), evaluated in one tween spanning the film.
-- Camera: `power2.inOut`, 0.7 to 1.2 s, one move per sentence, starts 0.1 to 0.3 s before the sentence; hold still between moves; zoom interpolated in log space; pan under 700 world px per second.
+- Camera: `power2.inOut`, 0.7 to 1.2 s, one move per sentence (a long sentence gets a second framing, a new one every 2 to 4 s), a punch to 1.15 on a key click is fine, starts 0.1 to 0.3 s before the sentence; hold still between moves; zoom interpolated in log space; pan under 700 world px per second.
 - Cursor: curved path, `power3.inOut`, 0.8 to 1.3 s per leg, arrives 0.2 to 0.4 s before the spoken word, rests between legs; press scale 0.8 for 0.2 s. Click ripple: scale .2 to 1.7, opacity .95 to 0, 0.6 s `power2.out`.
 - Overlay entrances and exits: `reference.md`. Holds: an overlay stays for its phrase (1.2 to 3 s); never two callouts at once.
 - Forbidden: continuous camera drift, shake, `repeat: -1`, negative positions, bounce on the window, cuts.

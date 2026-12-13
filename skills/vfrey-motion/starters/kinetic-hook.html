@@ -1,0 +1,103 @@
+<!doctype html>
+<!-- vfrey-motion starter: a kinetic-type hook, then one card per line whose words land on the beat while a fill follows the voice, the camera at rest
+     The title punches in word by word (Intl.Segmenter: words, or characters for Chinese, Japanese and Thai) and lands still while one slow
+     push runs behind it. After it each line gets a card, wiped in on its first word: the line's words replace each other on their spoken beats
+     (one big word at a time) and a fill crosses the card exactly while the line is spoken, so the subject changes on every spoken second and
+     the camera does not have to. The cards sit above the caption band (vfrey.captionBox), whichever position the captions have, and the
+     camera only changes framing on a cut (2.5 s apart at least); the last line pulls out slowly. Replace the card's look with your subject. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+    <link rel="stylesheet" href="vfrey/brand.css" />
+    <script src="vfrey/gsap.min.js"></script>
+    <script src="vfrey/vfrey.js"></script>
+    <script src="vfrey/motion.js"></script>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+      #root { --u: calc(var(--vf-vmin) / 1080); --accent: var(--vf-brand-accent, #ffcc33); position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--vf-brand-background, #101420); color: var(--vf-brand-ink, #f7f4ec); font-family: var(--vf-brand-display, "Baloo 2"), "Noto Sans Arabic", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans JP", sans-serif; }
+      #world, .layer { position: absolute; inset: 0; }
+      /* A built ground: a light pool and long bands, not a flat swatch. */
+      #far { inset: -30%; background: radial-gradient(ellipse 50% 35% at 50% 40%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%), repeating-linear-gradient(115deg, rgba(255,255,255,0.05) 0 calc(14 * var(--u)), transparent calc(14 * var(--u)) calc(120 * var(--u))); }
+      .card { position: absolute; overflow: hidden; border-radius: calc(36 * var(--u)); background: color-mix(in srgb, var(--vf-brand-primary, #3d6bff) 70%, #000); display: grid; place-items: center; }
+      .fill { position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 38%, transparent); }
+      .word { grid-area: 1 / 1; white-space: nowrap; font-weight: 800; line-height: 1; color: var(--vf-brand-ink, #f7f4ec); }
+      .chip { position: absolute; width: calc(46 * var(--u)); height: calc(46 * var(--u)); border-radius: 50%; background: var(--accent); }
+      #title { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: calc(var(--vf-safe-top) + 6%); text-align: center; font-size: calc(104 * var(--u)); line-height: 1.02; font-weight: 800; }
+      #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0">
+      <div id="world">
+        <div class="layer" id="far" data-depth="0.3"></div>
+        <div class="layer" id="mid" data-depth="1"></div>
+        <div class="layer" id="near" data-depth="1.5"><div class="chip" style="left: 6%; top: 22%"></div><div class="chip" style="right: 8%; top: 48%"></div></div>
+      </div>
+      <div id="title"></div>
+      <div id="captions"></div>
+    </div>
+    <script>
+      const tl = vfrey.timeline();
+      const T = vfrey.timing, W = vfrey.frame.width, H = vfrey.frame.height, VMIN = vfrey.frame.vmin;
+      const lines = T.lines, END = T.durationSec;
+      const rig = vfMotion.rig({ world: "#world" });
+      const mid = document.getElementById("mid");
+      // The stage: the part of the frame outside the caption band (above it, or below it when the captions sit at the top), inside the safe area.
+      const SF = vfrey.frame.safe, CB = vfrey.captionBox, GAP = 0.03 * VMIN;
+      const above = { top: SF.top, bottom: CB.top - GAP }, below = { top: CB.bottom + GAP, bottom: H - SF.bottom };
+      const stage = above.bottom - above.top >= below.bottom - below.top ? above : below;
+      const stageH = stage.bottom - stage.top, midY = (stage.top + stage.bottom) / 2;
+      // Room for a 12 % zoom of the framing about the frame's centre: the card is a little smaller than the stage.
+      const cardW = Math.min(0.82 * (W - SF.left - SF.right), 1.7 * VMIN), cardH = 0.78 * stageH;
+      // One card per line (the hook's too, under the title). Its words replace each other on the beats; its fill follows the voice.
+      lines.forEach((line, i) => {
+        const card = document.createElement("div"); card.className = "card";
+        Object.assign(card.style, { left: W / 2 - cardW / 2 + "px", top: midY - cardH / 2 + "px", width: cardW + "px", height: cardH + "px", zIndex: i + 1 });
+        const fill = document.createElement("div"); fill.className = "fill"; card.appendChild(fill);
+        const spoken = i === 0 ? [] : vfrey.line(i).words;                            // the hook line is the title: the card only fills
+        const widest = Math.max(4, ...spoken.map((w) => w.text.length));
+        const size = Math.min(0.16 * VMIN, (0.84 * cardW) / (widest * 0.62));         // one size per card, the longest word fits the card
+        const els = spoken.map((w) => { const el = document.createElement("div"); el.className = "word"; el.textContent = w.text; el.style.fontSize = size + "px"; card.appendChild(el); return el; });
+        mid.appendChild(card);
+        const from = i === 0 ? 0 : line.start;
+        tl.fromTo(fill, { clipPath: "inset(0 98% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: Math.max(0.5, line.end - from), ease: "none" }, from);
+        if (i > 0) tl.fromTo(card, { xPercent: 35, clipPath: "inset(0 100% 0 0)" }, { xPercent: 0, clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "power4.out" }, Math.max(0, line.start - 0.15));
+        els.forEach((el, k) => {
+          const w = spoken[k], next = spoken[k + 1];
+          // A word lands from below on its beat and is replaced, on the next beat, by the next word (a cut out, never two words on top of each other).
+          // The landing ends before the next beat (a short word such as "A" lands faster), or its tween would switch the word back on after the cut.
+          const land = Math.min(0.18, Math.max(0.04, (next ? next.start - w.start : 0.18) - 0.01));
+          tl.fromTo(el, { yPercent: 70, scale: 1.2, autoAlpha: 0, clipPath: "inset(100% 0 0 0)" }, { yPercent: 0, scale: 1, autoAlpha: 1, clipPath: "inset(0% 0 0 0)", duration: land, ease: "power4.out" }, w.start);
+          if (next) tl.set(el, { autoAlpha: 0 }, next.start);
+          else if (lines[i + 1]) tl.set(el, { autoAlpha: 0 }, lines[i + 1].start - 0.05);
+        });
+        // The next card wipes over this one; once it has, this one leaves the page (nothing hidden is left under it).
+        if (lines[i + 1]) tl.set(card, { autoAlpha: 0 }, lines[i + 1].start - 0.15 + 0.46);
+      });
+
+      // The hook: the title punches in and lands still for about a second while the world pushes in; then it leaves, accelerating.
+      vfMotion.typeIn(tl, vfMotion.kinetic("#title", vfrey.script.title), 0.05, { style: "punch" });
+      // Calm: one slow push on the hook while the title lands, then a cut to a new framing on a line's first word (2.5 s apart at least; a line
+      // that comes sooner keeps the framing before it) and one slow pull on the last line. The picture changes through the subject: each
+      // card's words land on the beats and its fill follows the voice. No whip, no dolly, no per-line move.
+      rig.shot(0, { x: 0, y: 0, zoom: 1, dur: 0 }).push(0.05, { zoom: 1.1, dur: 1.4, name: "hook" }).hold(0.1, 1.1);
+      tl.to("#title", { yPercent: -150, autoAlpha: 0, duration: 0.3, ease: "power3.in" }, Math.max(0.9, (lines[1] || lines[0]).start - 0.25));
+      // Calm camera: a framing lasts 2.5 s or longer, so a cut that would come sooner is skipped; the camera rests between cuts.
+      let lastCut = 0.05;
+      const framings = [{ x: 0, y: 0, zoom: 1 }, { x: -0.04, y: 0, zoom: 1.12 }, { x: 0.04, y: 0, zoom: 1.06 }];
+      let framing = 0;
+      lines.forEach((line, i) => {
+        if (i === 0) return;
+        const t = Math.max(0, line.start - 0.1);
+        if (t - lastCut < 2.5) return;
+        if (i === lines.length - 1) rig.pull(t, { x: 0, y: 0, zoom: 0.95, dur: END - t + 1, name: "payoff" });
+        else rig.cut(t, framings[framing++ % framings.length]);
+        lastCut = t;
+      });
+      rig.fill(0, END).mount();
+      rig.keepInFrame(".word");
+      vfrey.captions("#captions", { style: "box" });
+    </script>
+  </body>
+</html>

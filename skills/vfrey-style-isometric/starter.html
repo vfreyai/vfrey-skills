@@ -152,7 +152,7 @@ runLeg("a", 0.4, T1 + 0.2); runLeg("b", T1 + 0.6, T2 + 0.3);
 
 // stage label: square steps and a mono label, then a chip while its key word is spoken
 const hudEl = document.createElement("div");
-hudEl.id = "hud"; hudEl.style.cssText = "position:absolute;left:0;right:0;top:170px;text-align:center;font:800 26px/1 'JetBrains Mono',monospace;letter-spacing:.2em;color:#cfd6ee";
+hudEl.id = "hud"; hudEl.setAttribute("data-vfrey-style-element", ""); hudEl.style.cssText = "position:absolute;left:0;right:0;top:170px;text-align:center;font:800 26px/1 'JetBrains Mono',monospace;letter-spacing:.2em;color:#cfd6ee";
 hudEl.innerHTML = `<div style="display:flex;gap:14px;justify-content:center;margin-bottom:16px">${INPUTS.steps.map((_, i) => `<i id="sq${i}" style="width:14px;height:14px;background:#33466f;display:block"></i>`).join("")}</div>` + INPUTS.steps.map((s, i) => `<div id="lb${i}" style="position:absolute;left:0;right:0;opacity:0">${s}</div>`).join("");
 document.querySelector("#root").appendChild(hudEl);
 const chip = document.createElement("div");

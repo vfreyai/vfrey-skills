@@ -1,77 +1,128 @@
 <!doctype html>
-<!-- "What's the difference?" as a scene: a light page, two labelled pictures, one big question, a stick figure that
-     reacts to what is being said, and word-highlighted captions. The idea is the picture; vfrey only supplies the
-     voice timing (vfrey.timing), the captions helper, GSAP, fonts and the stick figure art.
-     Layout is relative: --u is one 1080th of the shorter side, so every size below is "N units" and the scene keeps its
-     proportions at 9:16 whatever the pixel size (1080x1920, 720x1280, 1440x2560). It is a portrait arrangement (two pictures
-     above, the figure below); for a wide or square frame plan a new arrangement (scenes/craft.md, section 2) the way
-     octopus-facts does with media queries on the aspect ratio. -->
+<!-- "What's the difference?" as a scene that moves: two kitchens on one clock, and a camera that directs the eye between them.
+     Concurrency is one cook switching between two dishes (one bar fills at a time, the cook's marker jumps between them);
+     parallelism is two cooks, both bars filling at once. The difference is seen, not said. Built with vfrey-motion's rig
+     (vfrey/motion.js): the hook punches in on the question; each line gets its own shot, cued on the word that names it
+     (a push to the one cook, a whip to the two cooks, a match cut back to both); the last line pulls out and keeps moving.
+     Every frame is a pure function of t: the bars and poses are drawn from the time, never from the frame before.
+     Sizes are in --u (one 1080th of the shorter side); it is a portrait arrangement. The words come from vfrey.script. -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="stylesheet" href="vfrey/fonts/fonts.css" />
     <script src="vfrey/gsap.min.js"></script>
     <script src="vfrey/vfrey.js"></script>
+    <script src="vfrey/motion.js"></script>
     <style>
       html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
-      /* --mix is 0 for the opening layout and 1 for the explaining layout; everything below is a function of it. */
-      #root { --mix: 0; --u: calc(var(--vf-vmin) / 1080); position: relative; width: 100%; height: 100%; overflow: hidden; background: #fff; color: #000; font-family: "Baloo 2", "Noto Sans Arabic", "Noto Sans Bengali", "Noto Sans JP", sans-serif; }
+      #root { --u: calc(var(--vf-vmin) / 1080); position: relative; width: 100%; height: 100%; overflow: hidden; background: #fff; color: #000; font-family: "Baloo 2", "Noto Sans Arabic", "Noto Sans Bengali", "Noto Sans JP", sans-serif; }
       #root * { box-sizing: border-box; }
-      .wash { position: absolute; left: 0; top: 0; width: 100%; height: calc(700 * var(--u)); background: linear-gradient(180deg, rgba(0,0,0,.22), rgba(0,0,0,.1) 20%, rgba(0,0,0,.03) 48%, rgba(0,0,0,0)); }
-      .lab { position: absolute; width: 50%; text-align: center; white-space: nowrap; line-height: 1; top: calc((118 + (70 - 118) * var(--mix)) * var(--u)); font-size: calc((60 - 8 * var(--mix)) * var(--u)); }
+      #world, .layer { position: absolute; inset: 0; }
+      /* A built ground, light: a soft top wash, a counter edge and floor lines that slide by depth. */
+      #far { inset: -20%; background: linear-gradient(180deg, rgba(0,0,0,.14), rgba(0,0,0,.05) 22%, rgba(0,0,0,0) 40%), repeating-linear-gradient(90deg, rgba(0,0,0,.035) 0 calc(3 * var(--u)), transparent calc(3 * var(--u)) calc(160 * var(--u))); }
+      .counter { position: absolute; left: -10%; right: -10%; top: calc(1150 * var(--u)); height: calc(12 * var(--u)); background: rgba(0,0,0,.08); border-radius: calc(6 * var(--u)); }
+      .lab { position: absolute; width: 50%; top: calc(110 * var(--u)); text-align: center; white-space: nowrap; line-height: 1; font-size: calc(58 * var(--u)); text-transform: uppercase; }
       .lab.b { left: 50%; }
-      .pic { position: absolute; top: calc((268 + (172 - 268) * var(--mix)) * var(--u)); width: calc((420 - 100 * var(--mix)) * var(--u)); height: calc((500 - 200 * var(--mix)) * var(--u)); }
+      .pic { position: absolute; top: calc(240 * var(--u)); width: calc(400 * var(--u)); height: calc(460 * var(--u)); }
       .pic img { width: 100%; height: 100%; object-fit: contain; }
-      .pic.a { left: calc((60 + 50 * var(--mix)) * var(--u)); }
-      .pic.b { right: calc((60 + 50 * var(--mix)) * var(--u)); }
-      .divider { position: absolute; left: calc(50% - 3.5 * var(--u)); top: calc(70 * var(--u)); width: calc(7 * var(--u)); height: calc(400 * var(--u)); border-radius: calc(4 * var(--u)); background: #000; opacity: var(--mix); }
-      .question { position: absolute; left: 0; width: 100%; top: calc(760 * var(--u)); text-align: center; line-height: 1.05; font-size: calc(104 * var(--u)); opacity: calc(1 - var(--mix) * 1.6); }
-      .fig { position: absolute; left: 50%; width: calc((360 + 140 * var(--mix)) * var(--u)); height: calc((360 + 140 * var(--mix)) * 1.3 * var(--u)); top: calc((1010 + (640 - 1010) * var(--mix)) * var(--u)); transform: translateX(-50%); }
-      .fig img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-      .fig img.on { opacity: 1; }
+      .pic.a { left: calc(70 * var(--u)); }
+      .pic.b { right: calc(70 * var(--u)); }
+      .dishes { position: absolute; top: calc(730 * var(--u)); width: calc(400 * var(--u)); }
+      .dishes.a { left: calc(70 * var(--u)); }
+      .dishes.b { right: calc(70 * var(--u)); }
+      .bar { position: relative; height: calc(44 * var(--u)); margin-bottom: calc(26 * var(--u)); border-radius: calc(22 * var(--u)); background: rgba(0,0,0,.08); overflow: hidden; }
+      .fill { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); background: #000; }
+      .mark { position: absolute; left: calc(-46 * var(--u)); width: calc(30 * var(--u)); height: calc(30 * var(--u)); border-radius: 50%; background: #2196f3; }
+      .divider { position: absolute; left: calc(50% - 3.5 * var(--u)); top: calc(70 * var(--u)); width: calc(7 * var(--u)); height: calc(820 * var(--u)); border-radius: calc(4 * var(--u)); background: #000; }
+      .fig { position: absolute; left: 50%; width: calc(250 * var(--u)); height: calc(325 * var(--u)); top: calc(890 * var(--u)); margin-left: calc(-125 * var(--u)); }
+      .fig img { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+      .fig img.on { visibility: visible; }
+      .question { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: calc(760 * var(--u)); text-align: center; line-height: 1.05; font-size: calc(104 * var(--u)); }
       #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
     </style>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0">
-      <div class="wash"></div>
-      <div class="divider"></div>
-      <div class="lab a">CONCURRENCY</div>
-      <div class="lab b">PARALLELISM</div>
-      <div class="pic a"><img src="cook-one.svg" alt="" /></div>
-      <div class="pic b"><img src="cook-two.svg" alt="" /></div>
-      <div class="question">What's the<br />difference?</div>
-      <div class="fig">
-        <img id="p-shrug" src="vfrey/assets/stick-shrug.svg" alt="" class="on" />
-        <img id="p-left" src="vfrey/assets/stick-point-left.svg" alt="" />
-        <img id="p-right" src="vfrey/assets/stick-point-right.svg" alt="" />
-        <img id="p-idea" src="vfrey/assets/stick-idea.svg" alt="" />
+      <div id="world">
+        <div class="layer" id="far" data-depth="0.3"><div class="counter"></div></div>
+        <div class="layer" id="mid" data-depth="1">
+          <div class="divider"></div>
+          <div class="lab a" id="labA"></div>
+          <div class="lab b" id="labB"></div>
+          <div class="pic a" id="picA"><img src="cook-one.svg" alt="" /></div>
+          <div class="pic b" id="picB"><img src="cook-two.svg" alt="" /></div>
+          <div class="dishes a" id="dishA"><div class="bar"><div class="fill"></div></div><div class="bar"><div class="fill"></div></div><div class="mark" id="markA"></div></div>
+          <div class="dishes b" id="dishB"><div class="bar"><div class="fill"></div></div><div class="bar"><div class="fill"></div></div></div>
+          <div class="fig">
+            <img id="p-shrug" src="vfrey/assets/stick-shrug.svg" alt="" class="on" />
+            <img id="p-left" src="vfrey/assets/stick-point-left.svg" alt="" />
+            <img id="p-right" src="vfrey/assets/stick-point-right.svg" alt="" />
+            <img id="p-idea" src="vfrey/assets/stick-idea.svg" alt="" />
+          </div>
+        </div>
       </div>
+      <div class="question" id="question"></div>
       <div id="captions"></div>
     </div>
     <script>
       const tl = vfrey.timeline();
-      const lines = vfrey.timing.lines;
-      // The opening (big question, shrug) lasts while the first line is spoken, then the layout settles.
-      const openingEnd = Math.min(3, Math.max(2.2, vfrey.line(0).end + 0.25));
-      tl.fromTo("#root", { "--mix": 0 }, { "--mix": 1, duration: 0.35, ease: "power2.inOut" }, openingEnd);
-      // One pose per spoken line: the hook shrugs, concurrency lines point left, parallelism lines point right, the last has the idea.
-      const POSE = ["shrug", "left", "left", "right", "left", "right", "idea"];
-      let shown = "shrug";
-      lines.forEach((line, i) => {
-        const pose = i === lines.length - 1 ? "idea" : POSE[i] || "shrug";
-        if (pose === shown) return;
-        vfrey.at(Math.max(line.start, i === 0 ? 0 : openingEnd), (tl, t) => {
-          tl.set("#p-" + shown, { className: "" }, t);
-          tl.set("#p-" + pose, { className: "on" }, t);
-        });
-        shown = pose;
+      const T = vfrey.timing, W = vfrey.frame.width, H = vfrey.frame.height, VMIN = vfrey.frame.vmin, END = T.durationSec;
+      const L = T.lines.length, line = (i) => T.lines[Math.max(0, Math.min(L - 1, i))];
+      // The words come from the script: "Concurrency vs parallelism: what's the difference?" gives the two names and the question.
+      const [pairText, ask] = vfrey.script.title.split(/:\s*/);
+      const pair = (pairText || "").split(/\s+vs\.?\s+/i);
+      document.getElementById("labA").textContent = pair[0] || "";
+      document.getElementById("labB").textContent = pair[1] || "";
+      const q = (ask || vfrey.script.title).trim();
+      vfMotion.kinetic("#question", q.charAt(0).toUpperCase() + q.slice(1));
+
+      // Layout is measured once, now, before the rig moves anything.
+      const centre = (id, dy) => { const r = document.getElementById(id).getBoundingClientRect(); return { x: (r.left + r.width / 2 - W / 2) / VMIN, y: (r.top + r.height / 2 + (dy || 0) - H / 2) / VMIN }; };
+      const onA = centre("picA", 60), onB = centre("picB", 60), barsA = centre("dishA"), both = { x: 0, y: (onA.y + barsA.y) / 2 - 0.05 };
+
+      // The two kitchens on one clock, from line 1 on. One cook: one dish at a time, switching every 0.9 s. Two cooks: both dishes at once.
+      const fillsA = document.querySelectorAll("#dishA .fill"), fillsB = document.querySelectorAll("#dishB .fill"), markA = document.getElementById("markA");
+      const barStep = fillsA[0] ? 70 : 0;
+      const POSES = ["shrug", "left", "left", "right", "left", "right", "idea"];
+      const poseAt = (t) => { const i = vfMotion.cycle(t, T.lines.map((l) => l.start)).i; return i < 0 ? "shrug" : i === L - 1 ? "idea" : POSES[i] || "shrug"; };
+      vfrey.onFrame((t) => {
+        const c = vfMotion.split(t, { t0: line(1).start, rate: 1 });
+        const slot = Math.floor(c / 0.9), turn = slot % 2, inSlot = (c % 0.9) / 0.9;
+        const doneA = [0, 1].map((k) => Math.min(1, (Math.floor((slot + (k ? 0 : 1)) / 2) * 0.9 + (k === turn ? inSlot * 0.9 : 0)) * 0.06));
+        fillsA.forEach((f, k) => { f.style.transform = `scaleX(${doneA[k].toFixed(4)})`; });
+        fillsB.forEach((f) => { f.style.transform = `scaleX(${Math.min(1, c * 0.06).toFixed(4)})`; });
+        markA.style.top = `calc(${(turn * barStep + 7).toFixed(1)} * var(--u))`;
+        const pose = poseAt(t);
+        ["shrug", "left", "right", "idea"].forEach((p) => document.getElementById("p-" + p).classList.toggle("on", p === pose));
       });
-      // The two pictures sway gently while the voice goes on. Two lines in a row share one pose (the figure does not change), so without
-      // this the picture held still for over 8 s under the voice and failed the product's own frames.still check.
-      const speechEnd = vfrey.line(lines.length - 1).end;
-      const sway = Math.max(1, Math.floor((speechEnd - openingEnd) / 1.2));
-      tl.to(".pic", { yPercent: 3, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: sway - 1 }, openingEnd);
+
+      // Arrivals: the kitchens slide in from their own sides (decelerating), the question punches in word by word and lands still.
+      tl.fromTo("#picA, #labA", { xPercent: -60 }, { xPercent: 0, duration: 0.5, ease: "power4.out" }, 0.05);
+      tl.fromTo("#picB, #labB", { xPercent: 60 }, { xPercent: 0, duration: 0.5, ease: "power4.out" }, 0.12);
+      vfMotion.typeIn(tl, document.querySelectorAll("#question .vf-k"), 0.1, { style: "punch" });
+      // The question leaves, accelerating, as the explaining starts; the dishes unmask; the divider draws down.
+      const openingEnd = Math.max(1.6, line(1).start - 0.2);
+      tl.to("#question", { yPercent: 120, duration: 0.3, ease: "power3.in" }, openingEnd);
+      tl.set("#question", { visibility: "hidden" }, openingEnd + 0.3);
+      tl.fromTo(".dishes", { y: 40, clipPath: "inset(0 100% 0 0)" }, { y: 0, clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "power4.out", stagger: 0.1 }, openingEnd + 0.15);
+      tl.set(".dishes", { clipPath: "none" }, openingEnd + 0.75); // the unmask is done: let the marker show outside the bars
+      tl.fromTo(".divider", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.5, ease: "power2.inOut" }, line(Math.min(4, L - 1)).start - 0.1);
+
+      // The camera is calm: two cooks and their bars do the moving. One slow push on the hook, a cut to each framing on its line (2.5 s apart
+// at least; one that would come sooner is skipped), one slow pull on the last line. No whip, no dolly per line.
+const rig = vfMotion.rig({ world: "#world" });
+rig.shot(0, { x: both.x, y: both.y - 0.08, zoom: 1, dur: 0 })
+  .push(0.05, { zoom: 1.1, dur: 1.4, name: "hook" })
+  .hold(0.3, Math.max(0.6, openingEnd - 0.4));
+let lastCut = 0.05;
+const cutTo = (t, spec) => { if (t - lastCut < 2.5) return false; rig.cut(t, spec); lastCut = t; return true; };
+cutTo(line(1).start - 0.1, { x: onA.x, y: onA.y, zoom: 1.5, name: "one cook" });
+cutTo(line(2).start - 0.05, { x: barsA.x, y: barsA.y, zoom: 1.8, name: "one at a time" });
+cutTo(line(3).start - 0.1, { x: onB.x, y: onB.y, zoom: 1.5, name: "two cooks" });
+cutTo(line(4).start, { x: both.x, y: both.y, zoom: 1.15, name: "dealing with" });
+if (line(L - 1).start - lastCut >= 2.5) rig.pull(line(L - 1).start, { x: both.x, y: both.y - 0.04, zoom: 0.95, dur: END - line(L - 1).start + 1, name: "payoff" });
+rig.fill(0, END).mount();
+rig.keepInFrame(".lab");
       vfrey.captions("#captions", { style: "box" });
     </script>
   </body>

@@ -1,0 +1,8 @@
+vfrey-motion
+Copyright 2026 vfrey
+
+Inspiration credit:
+  The unslop rules in this skill (unslop.md, the motion defaults in SKILL.md and shots.md, and the
+  checks in src/pipeline/motion-metrics.ts) were written by vfrey in its own words and code, inspired
+  by the ideas of motionmaxxing by Tejas Makwana (Apache-2.0). No text or code from motionmaxxing is
+  copied here.

@@ -115,6 +115,7 @@ Shot types and the shot plan are in `reference.md`.
 - Snappy and punchy; everything is a pure function of time through one ticker (`vfrey.onFrame`).
 - Panels slam in from off-screen with `back.out`, the old page shoved out the opposite way; gauges end on a number you can cite. Timings are in `reference.md`, code in `helpers.md`.
 - Impacts: a white flash (`set` opacity then `to` 0 in 0.2 s; never `fromTo` on a shared overlay), decaying alternating x/y shake on the panel's `sk-` group (7 to 9 keyframes, 0.5 s), a hit-stop shove of the hero (-60 px in 0.14 s, back in 0.7 s), a 0.25 s hit-stop.
+- Camera and shots: use the vfrey-motion rig (`vfrey/motion.js`) inside these rules (its whip runs with `blur: 0`; the impact shake is the `sk-` shake above).
 - Cue everything from `vfrey.timing.words` (found by text with `anchors`) or line starts, never hard-coded seconds.
 - Forbidden: fades and dissolves, smooth easing on hits (use `back.out`, `expo.out`, `elastic.out`), gradients, a page that does not slam, a flash through `fromTo`.
 

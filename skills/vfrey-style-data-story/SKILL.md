@@ -113,6 +113,7 @@ Captions sit on a plate, never over a subject; vfrey draws them in a band (`--vf
 - Counters start 0.05 s before the number is spoken; dot regroups start 0.25 s before the sentence they belong to.
 - Camera: spin (`lon0`), push-in (`R`), shrink-to-corner; leave 20 px between the lowest chart row and a small globe. The rail fills with time; a slow `lon0` drift of 2 to 4 degrees while holding.
 - Durations and the regroup recipe are in `reference.md`.
+- Camera and shots: the vfrey-motion rig (`vfrey/motion.js`) fits inside these rules as pushes, pulls and trucks on the globe and charts; its cuts, whip and shake are off here.
 - Forbidden: cuts, fades between pictures, bounce or elastic easing, shaking, spinning faster than 40 degrees per second, 3D tilts, particle sparkle.
 
 ## 8. Transitions

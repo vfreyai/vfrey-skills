@@ -92,7 +92,7 @@ Captions sit on a plate (the `voice` pane); vfrey's band (`--vf-caption-at`) is 
 - Feel: 30 fps redraw of a pure function `draw(t)`; text appears in steps (scramble frames at 18 Hz).
 - Easing: `eo(p) = 1 - (1 - p)^3` entrances, `eo5` snaps, `eio` moves and transitions, `back` (1.9) shackle and tags; linear only for clock and rain. Durations: `reference.md`.
 - The last frame holds 1.5 s, cursor blinking; a picture shows within 0.3 s of its line.
-- Camera: none. The screen never pans or zooms; only content scrolls (`scroll` transition, list columns at 7 rows a second).
+- Camera: none, and no rig whip, shake or blur. The screen never pans or zooms; a new shot is a layout cut or a scroll; only content scrolls (`scroll` transition, list columns at 7 rows a second).
 - Ambient (every beat): cursor blink, level meter, log tail, status clock.
 - Forbidden: Date.now, Math.random (use the `hash(n)` sin-hash), easing on the clock, fades of whole scenes, any motion blur, any element sliding in from off-grid with a soft ease. Every frame is a pure function of time: draw from one setter driven by a tween, never from `tl.call`.
 

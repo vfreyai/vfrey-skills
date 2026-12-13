@@ -93,7 +93,7 @@ Captions sit on a plate (the printed strip), never over a subject; vfrey draws t
 - Feel: every headline word lands as a discrete slug; idle loops are slow and sine-eased.
 - Easing: headline word `power3.in`; frame reveal `power2.inOut`; stamp `power4.in`; thump `elastic.out(1, .35)`; sparks `back.out(2)`; idle `sine.inOut`. Durations are in `reference.md`.
 - Holds: start the headline and the frame reveal with the transition, not after it; a page is never empty.
-- Camera (`.cam`, slow): front page starts at scale 1.14 on the masthead and pulls out over 3.6 s; other pages alternate pull-out, push-in and drift; `.thump` moves only in y. Ambient motion: `reference.md`.
+- Camera (`.cam`, slow): front page starts at scale 1.14 on the masthead and pulls out over 3.6 s; other pages alternate pull-out, push-in and drift; `.thump` moves only in y (it is the impact shake, 0.25 s at most; a whip is a page slam with `blur: 0`). Camera and shots: use the vfrey-motion rig (`vfrey/motion.js`) inside these rules. Ambient motion: `reference.md`.
 - Forbidden: both camera and thump on one element, infinite repeats (use `repeat: ceil(D / dur) + 1`), animating big filtered areas, fades between pages, motion that outlasts the page.
 
 ## 8. Transitions

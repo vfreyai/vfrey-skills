@@ -97,9 +97,9 @@ There is no caption band (`"captions": "off"`), but `--vf-caption-at` still mark
 
 - Everything is a GSAP tween on the one `vfrey.timeline()`, smooth and snappy; helpers in `helpers.md`, numbers in `reference.md`.
 - Holds: a word holds for its spoken duration (0.3 to 1.2 s) and must have a second motion (push or drift) during pauses.
-- Camera: `push` on every shot: scale 1 to 1.05 or 1.08 over the shot, `power1.inOut`, origin near the key word. Titles land dead still; the world moves around them.
+- Camera: `push` on every shot: scale 1 to 1.05 or 1.08 over the shot, `power1.inOut`, origin near the key word; a hook punch goes to 1.15 in 0.6 s. Titles land dead still; the world moves around them. Camera and shots: use the vfrey-motion rig (`vfrey/motion.js`) inside these rules.
 - Cut on the voice: a word lands 0.04 s before it is spoken (with a jolt of the whole shot); a shot starts at its first word minus 0.1 s.
-- Forbidden: a fade (opacity-only) as the main entrance, a linear tween on anything but marble drift, bounce on type except the shake, zoom-out camera moves, rotation of small tags.
+- Forbidden: a fade (opacity-only) as the main entrance, a linear tween on anything but marble drift, bounce on type except the shake, rotation of small tags.
 
 ## 8. Transitions
 

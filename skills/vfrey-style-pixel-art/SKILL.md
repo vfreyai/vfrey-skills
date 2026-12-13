@@ -107,7 +107,7 @@ No web fonts anywhere (the font is in `helpers.md`). Upper case only, 1 px lette
 
 ## 7. Motion
 
-- Stepped: 10 fps for sprites (`tick(t) = floor(t * 10)`; walk and flap `tick(t) % 2`; blinkers `tick(t) % 6 < 3`), whole-pixel scrolls (`floor(t * speed)`); no sub-pixel anything. No camera, zoom or pan.
+- Stepped: 10 fps for sprites (`tick(t) = floor(t * 10)`; walk and flap `tick(t) % 2`; blinkers `tick(t) % 6 < 3`), whole-pixel scrolls (`floor(t * speed)`); no sub-pixel anything. No camera, zoom or pan: the rig adapts as cuts to a new framing, a whole-pixel shake in steps (0.25 s at most); no whip, no blur.
 - Entrances: stepped eases `floor(eo(u) * 6) / 6` over 0.3 to 0.9 s; a pop is a white 8x8 block for 0.1 s, then the sprite. Exit: the wipe, or a stepped slide off in 4 steps. A payoff holds 1.5 s or more.
 - Forbidden: easing curves with fractional positions, fades, scaling by non-integers, rotation, blur, smooth camera moves, motion that is not a function of `t` (no `Date.now`, no unseeded random; use `rng(seed)`).
 

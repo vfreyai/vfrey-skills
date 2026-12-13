@@ -10,7 +10,7 @@ Do not mention commands unless asked. After a video, offer the next two again.
 
 ## Setup question pending
 
-On `Setup question pending: downloads.`: ask the person once in your choice UI (multi-select, sizes shown, defaults ticked; else a numbered question), run the printed command with their picks (or `--skip`), never ask again.
+On `Setup question pending: downloads.`: do not ask. Run the printed `setup downloads --first-run` command (ffmpeg and the natural voice, sizes shown); other downloads come on first use. Only if the person asks to choose: `--choose <ids>` or `--skip`.
 
 ## A named folder
 

@@ -46,7 +46,7 @@ A calm, bright "glass UI" world: a drifting mesh-gradient background that change
 9. Glass beads drifting at the edges down to the bottom.
 10. Grain overlay (soft-light, 13%) and a faint vignette.
 11. Near-white glass caption plate, deep indigo words, the spoken word in an indigo pill.
-12. Parallax only: no camera zoom.
+12. Parallax first: a slow push (1.0 to 1.08) or a hook punch to 1.15 may ride on it.
 
 ## 2. Palette
 
@@ -97,21 +97,21 @@ Caption plate: `vfrey.captions("#captions", { style: "box", size: 66, color: "#2
 
 ## 7. Motion
 
-Smooth and springy; parallax only, no camera zoom.
+Smooth and springy; parallax first, with a slow push or a hook punch (to 1.15) on top. Camera and shots: use the vfrey-motion rig (`vfrey/motion.js`) inside these rules.
 - Entrances: `elastic.out(1,0.9)`, scale .84 to 1, y +70 to 0, rotationX 14 to 0 (`transformPerspective: 1500`), 1.25 s; children fade with a .05 s stagger over .6 s.
 - Exits: `power2.in`, scale .9, y -60, 0.5 s (or y +220 for a card leaving down and back).
 - Holds: a widget stays 2.5 to 6 s; the subject is on screen within 0.3 s of its sentence.
 - Ambient everywhere: sway (`sine.inOut` yoyo, y plus or minus 12, rotationY plus or minus 5, rotation plus or minus .7, between 3.6 and 6 s), glows pulse, stars twinkle (1.1 to 2.7 s), bokeh drifts (4 to 8 s). Finite `repeat: Math.ceil(DUR / d)`, never `repeat: -1`.
 - Sweeps: dial ring and hand with `power2.inOut`, 1.8 to 2.8 s; counters are functions of time; the dock segment `elastic.out(1,0.8)` 1.1 s.
 - Time everything from `vfrey.timing.words` (`S(i)`, `WD(/regex/)`).
-- Forbidden: camera zoom, hard cuts, linear easing on entrances, shake, blur-filtering moving groups (render crawls; use radial gradients for glow).
+- Forbidden: hard cuts, linear easing on entrances, a shake longer than 0.25 s, blur-filtering moving groups (render crawls; use radial gradients for glow).
 
 ## 8. Transitions
 
 1. Mood cross-fade: the next `.ph` layer fades in over 1.8 to 2.4 s (`phase()` in `helpers.md`).
 2. Widget swap: the old widget exits down and back while the next springs up.
 3. Shared object: one object (a sun) shrinks into a corner and travels across scenes to link them.
-Forbidden: wipes, slides, zooms, glitch, hard cuts.
+Forbidden: wipes, slides, glitch, hard cuts.
 
 ## 9. Sound
 
@@ -163,7 +163,7 @@ Do:
 
 Don't:
 1. Use pure black or pure white fills.
-2. Zoom the camera or cut.
+2. Cut hard, or run a long shake.
 3. Use `repeat: -1` or negative positions.
 4. Blur-filter moving groups.
 5. Put faint pastel text on pastel.

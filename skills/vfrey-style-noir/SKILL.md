@@ -103,6 +103,7 @@ Sentence case in subtitles, upper case in evidence lines (about 28 characters pe
 
 - Slow and smooth, 30 fps; everything idles.
 - Camera: each shot gets one slow `scale` 1.04 to 1.1 growing to 1.22 to 1.6 with a small x/y drift, `power1.inOut`, over the whole shot, with `transform-origin` on the thing the story looks at; the base scale is above 1 so the drift never shows an edge (keep |x| below `origin% * (scale - 1) * width`).
+- The rig adapts: only slow pushes, trucks and a rack focus (blur 8 px at most) fit here; no whip, no shake, no punch; a shot every 2 to 4 s is still a slow push.
 - Ambient motion, lightning and edge numbers are in `reference.md`. Events land on spoken words found by text (`wordT(line, /^storms$/)`); shots cut at `line start - 0.15 s`. Entrances are slow fades of light, not pops; the hook ends with the lamp flickering out on the last words of line 0; the final shot ends with the light going out.
 - Forbidden: bouncy easing, fast cuts, shake, bright pops, anything that does not drift, text that appears all at once (evidence is typed).
 - Rain, dust, grain and flicker are pure functions of `tl.time()`, repainted from `vfrey.onFrame(drawFx)`.

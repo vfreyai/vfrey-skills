@@ -103,10 +103,10 @@ Caption plate (vfrey's caption band, `--vf-caption-at`): left 40, width 1000, he
 
 `power3.inOut` for long glides, `sine.inOut` for follows and the route draw.
 - One state object `SS` (focus, zoom k, tilt a, route progress u, morph m) is tweened by GSAP; `vfrey.onFrame(draw)` (what a render runs; onUpdate does not fire on a seek) repaints everything from `SS` and `tl.time()`.
-- Camera: k 0.7 to 1.9, tilt 26 to 44 degrees, glide 2 to 4.5 s, follow moves start with the draw. Route draw 3 to 5 s. Label enter 0.5 s `power2.out`. Lower third 0.5 s in, 0.4 s out; one per beat. Holds 1 to 2.5 s.
+- Camera: k 0.7 to 1.9, tilt 26 to 44 degrees, glide 1.2 to 4.5 s (a new framing every 2 to 4 s), follow moves start with the draw. Route draw 3 to 5 s. Label enter 0.5 s `power2.out`. Lower third 0.5 s in, 0.4 s out; one per beat. Holds 1 to 2.5 s.
 - Ambient: clouds drift 8 to 20 px/s, marker rings pulse every 1.25 s. Finite repeats only.
 - Globe fold: `glbPos` in `helpers.md` (stagger so the middle wraps first); keep the dimmed flat map behind at about 55% opacity. Centre the globe on the route midpoint: a great circle then draws as a straight line.
-- Forbidden: stepped frame rates, camera shake, bounce easings, spin without purpose, any move that exposes the map's edge.
+- Forbidden: stepped frame rates, camera shake longer than 0.25 s (a marker landing may jolt), bounce easings, spin without purpose, any move that exposes the map's edge.
 
 ## 8. Transitions
 

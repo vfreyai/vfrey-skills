@@ -46,14 +46,14 @@ Only show numbers the script says; a chart pictures the voice, it adds no claims
 
 ## Camera moves on a wrapper
 
-Move a `#world` wrapper: `tl.to("#world", { scale: 1.12, x: -40, y: -60, duration: 0.5, ease: "power2.inOut" }, t)`. A hard cut is a punch-in plus a content swap on one frame. Set transform-origin once, in CSS.
+Use the rig in `vfrey/motion.js` (vfrey-motion's SKILL.md): `vfMotion.rig({ world: "#world" })` with layers at `data-depth`, then a shot per line, pushes, dollies, whips, a pull-out and `fill` (drifts between cues), mounted before `vfrey.keepInFrame`. It gives parallax, exponential zoom and `window.__vfCamera` for the motion report. By hand, move a `#world` wrapper: `tl.to("#world", { scale: 1.12, x: -40, y: -60, duration: 0.5, ease: "power2.inOut" }, t)`. A hard cut is a punch-in plus a content swap on one frame.
 
 ## Transitions
 
 | Idea | How |
 | --- | --- |
 | Object becomes the world | a circle or card scales past the frame (0.6 s, `power2.inOut`); its fill is the next ground; the new content fades in while it still grows |
-| Color flood | the hero stays; the ground changes color in about 0.4 s (`power2.inOut`) |
+| Color flood | the hero stays; the ground changes color in about 0.4 s (`power2.inOut`); once or twice a film, never every beat |
 | Whip | a 0.15 to 0.3 s horizontal slide with a `blur(12px)` that sharpens on landing |
 | Blur swap on one stage | out: opacity to 0 with `blur(8px)` in 0.15 s; in: blur to 0 in 0.15 s; the ground never changes |
 | Iris | `clipPath: "circle(0% at 50% 60%)"` to `"circle(150% at 50% 60%)"` onto the next stage |

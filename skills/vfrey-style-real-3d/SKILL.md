@@ -19,6 +19,8 @@ metadata:
 
 Start from `starter.html` (the page) and `scene-starter.js` + `glsl.js` (the 3D content) next to this file; `helpers.md` has the install and bundle commands, page shell; `make-bed.py` is the sound. This file teaches a look, never a topic. Apply it to the scene you write (`scenes/<idea>/index.html` plus a bundled script, engine `vfrey-render`); `scenes/craft.md` still holds for everything not said here. **Read `reference.md` (surface recipe, camera numbers, shot types, shot plan) before you write scenes.**
 
+Falling, bouncing or colliding things (dice, blocks, toys) need physics: bake it with Rapier as the `vfrey-physics` skill says, never step a live world per frame.
+
 ## Limits: when to use it, when not
 
 Use it when depth is the point: space and planets, scale and distance, objects compared in size, a flight through a system, a shape turning in light.
@@ -30,7 +32,7 @@ Do not use it, and say why, when any of these holds:
 - **The subject needs real photographs, a real face or a detailed model.** Surfaces are noise shaders; loading models or image textures is not proven.
 - **The subject is flat** (charts, lists, interfaces, text) or **it must be quick**: a 35 s film renders in about 1.5 to 3.5 minutes with bloom, and every source edit needs a rebuild before a preview.
 
-Rough edges: vfrey has no per-frame hook (this style uses a GSAP `modifiers` tween that runs on every seek), does not print page errors (the starter shows them), and its frozen-picture check misses a stuck 3D canvas while labels move (look at the contact sheet).
+Rough edges: this style draws from a GSAP `modifiers` tween that runs on every seek (still fine; new code can draw from `vfrey.onFrame((t) => ...)`, which runs after every seek), the render prints uncaught page errors, `console.error` and missing scripts (an uncaught error stops it), and its frozen-picture check misses a stuck 3D canvas while labels move (look at the contact sheet).
 
 ## Plan before coding
 
@@ -99,7 +101,7 @@ Captions sit on a plate, never over a subject; the world stays large and runs to
 ## 7. Motion
 
 - Smooth and filmic. Everything is a pure function of `t` in `render(t)`, run from a `modifiers` tween.
-- Shots `{t, F, dir, D}`: `F` linear, `dir` lerp and normalise, `D` geometric (`exp(lerp(ln a, ln b))`); `inOutQuart` for flights, `inOutCubic` for holds. Flight 1.2 to 2.5 s, hold 1.5 to 3 s, whip 0.4 to 0.7 s; the last image holds 1.5 s. The subject is on screen within 0.3 s of its line starting; HUD tags fade over 0.3 s. Drift and near/far planes: `reference.md`.
+- Shots `{t, F, dir, D}`: `F` linear, `dir` lerp and normalise, `D` geometric (`exp(lerp(ln a, ln b))`); `inOutQuart` for flights, `inOutCubic` for holds. Flight 1.2 to 2.5 s, hold 1.5 to 3 s, whip 0.2 to 0.7 s; an impact shake lasts 0.25 s at most; the last image holds 1.5 s. The subject is on screen within 0.3 s of its line starting; HUD tags fade over 0.3 s. Drift and near/far planes: `reference.md`.
 - Forbidden: locked-off cameras, `Date.now`, `requestAnimationFrame`, `THREE.Clock`, unseeded random, cuts without a flight or a flash, a zoom faster than 0.4 s except a whip, a subject spinning faster than 0.3 rad/s.
 
 ## 8. Transitions

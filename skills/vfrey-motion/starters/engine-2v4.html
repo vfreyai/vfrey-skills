@@ -1,0 +1,210 @@
+<!doctype html>
+<!-- vfrey-motion starter: the 2-stroke vs 4-stroke engine, a mechanism that runs and a camera that directs it
+     Calm camera, the subject moves: the engine assembles from its parts on the hook under one slow push; a cut (cued on a spoken
+     word, never a fixed second, 2.5 s apart at least) to the 4-stroke, whose crank, cam (half speed), valves, spark and gas flows
+     run; its four strokes light on "intake", "compression", "power", "exhaust"; a cut to the valve train on "valve"; a cut to the
+     2-stroke (ports, a power stroke every turn); a cut to a synced split on one clock with power-stroke dots; one slow pull out on
+     the last line. Between cuts the camera rests (fill only creeps).
+     Every frame is a pure function of t: the crank angle is pinned to the words, linear in between (a mechanism never eases).
+     Labels show only words the script says (diagram labels in the script's language: write them into your script).
+     The drawing is 1080 x 1920 units fitted whole into the frame (vfMotion.space): nothing is measured, so 9:16, 1:1, 16:9 and a
+     480 px draft all frame the same and nothing runs past the frame. It is composed for 9:16 (the engines sit above the caption band).
+     ASSEMBLE below: true builds the engines from their parts on the hook; false (a style that forbids pieces entering at frame 0) stands
+     them built and the hook is the title and the push. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+    <link rel="stylesheet" href="vfrey/brand.css" />
+    <script src="vfrey/gsap.min.js"></script>
+    <script src="vfrey/vfrey.js"></script>
+    <script src="vfrey/motion.js"></script>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+      #root { --u: calc(var(--vf-vmin) / 1080); --ink: #f3efe6; --hot: #ff7a2f; --cool: #49b6ff; --smoke: #9aa3ad; position: relative; width: 100%; height: 100%; overflow: hidden; background: #0d1117; color: var(--ink); font-family: var(--vf-brand-display, "Baloo 2"), "Noto Sans Arabic", "Noto Sans Devanagari", "Noto Sans JP", sans-serif; }
+      #world, .layer { position: absolute; inset: 0; }
+      .layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+      /* The ground is built, never a flat swatch: a light pool, a floor grid and haze on three planes. */
+      #ground { background: radial-gradient(ellipse 70% 45% at 50% 34%, #2b3a52 0%, #141b26 55%, #0b0f15 100%); }
+      .lab { position: absolute; transform: translate(-50%, -50%); font-size: calc(44 * var(--u)); font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; text-transform: uppercase; }
+      .stage { position: absolute; transform: translate(-50%, -50%); padding: calc(6 * var(--u)) calc(16 * var(--u)); border-radius: calc(40 * var(--u)); font-size: calc(26 * var(--u)); font-weight: 800; text-transform: uppercase; background: #1d2633; color: #6f7c8c; white-space: nowrap; }
+      .stage.on { background: var(--hot); color: #140c05; }
+      #title { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-safe-top); text-align: center; font-size: calc(82 * var(--u)); line-height: 1.04; font-weight: 800; }
+      #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0">
+      <div id="world">
+        <div class="layer" id="ground" data-depth="0.25">
+          <svg viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <path stroke="#ffffff" stroke-opacity="0.06" stroke-width="2" d="M-400 1180 H1480 M-400 1260 H1480 M-400 1360 H1480 M-400 1490 H1480" />
+            <path stroke="#ffffff" stroke-opacity="0.06" stroke-width="2" d="M540 1100 L-600 1920 M540 1100 L-100 1920 M540 1100 L300 1920 M540 1100 L780 1920 M540 1100 L1180 1920 M540 1100 L1680 1920" />
+          </svg>
+        </div>
+        <div class="layer" id="engines" data-depth="1">
+          <svg viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <g id="eng4"></g>
+            <g id="eng2"></g>
+          </svg>
+          <div class="lab" id="lab4"></div>
+          <div class="lab" id="lab2"></div>
+          <div id="stages"></div>
+        </div>
+        <div class="layer" id="near" data-depth="1.45">
+          <svg viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <!-- No wrapping <g>: three blobs that bleed past the edges would measure as one box laid out at another shape. -->
+            <circle cx="-30" cy="380" r="120" fill="#06080c" opacity="0.85" /><circle cx="1120" cy="1180" r="150" fill="#06080c" opacity="0.85" /><rect x="-60" y="1060" width="170" height="38" rx="19" fill="#06080c" opacity="0.85" />
+          </svg>
+        </div>
+      </div>
+      <div id="title"></div>
+      <div id="captions"></div>
+    </div>
+    <script>
+      const tl = vfrey.timeline();
+      // true: the engines assemble from their parts on the hook. false: they stand built from frame 0 (set it false when the style
+      // forbids anything still entering at frame 0: the hook is then the title and the push-in).
+      const ASSEMBLE = true;
+      const T = vfrey.timing;
+      const NS = "http://www.w3.org/2000/svg";
+      const script = [vfrey.script.title].concat(vfrey.script.lines).join(" ").toLowerCase();
+      // A label shows only a word the script says (so a script in another language shows its own words, written into the script).
+      const said = (word) => (script.includes(word.toLowerCase()) ? word : "");
+      const lineStart = (i) => (T.lines[Math.max(0, Math.min(i, T.lines.length - 1))] || { start: 0 }).start;
+      // The first spoken word matching `re` at or after `after`, else the fallback time. Change the patterns to your script's words.
+      const wordAt = (re, after, fallback) => { const w = T.words.find((x) => x.start >= after && re.test(x.text)); return w ? w.start : fallback; };
+      const L = T.lines.length, END = T.durationSec;
+      const cue = {
+        four: wordAt(/^4|four/i, lineStart(1) - 0.01, lineStart(1)),
+        intake: wordAt(/intake|suck/i, 0, lineStart(Math.min(2, L - 1))),
+      };
+      cue.compression = wordAt(/compress/i, cue.intake + 0.01, cue.intake + 1.2);
+      cue.power = wordAt(/power|bang|fire/i, cue.compression + 0.01, cue.compression + 1.2);
+      cue.exhaust = wordAt(/exhaust|blow|out/i, cue.power + 0.01, cue.power + 1.2);
+      cue.valve = wordAt(/valve/i, cue.intake, null);
+      cue.two = wordAt(/^2|two/i, cue.exhaust + 0.01, lineStart(Math.min(L - 2, Math.max(3, Math.floor(L * 0.6)))));
+      cue.last = lineStart(L - 1);
+      // The synced split starts on the first line after the 2-stroke has had its moment (about 2 s), and before the last line.
+      const afterTwo = T.lines.find((l) => l.start >= cue.two + 1.8);
+      cue.split = Math.min(cue.last - 0.8, afterTwo ? afterTwo.start : cue.two + 2.2);
+
+      // ---- the two engines, drawn once; every frame only moves them ----
+      const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.appendChild(n); return n; };
+      const R = 58, ROD = 180, CRANK_Y = 960;
+      function engine(root, cx, kind) {
+        const parts = {};
+        const g = (name) => (parts[name] = el("g", { class: "part" }, root));
+        const head = g("head"), cyl = g("cyl"), body = g("body"), crankG = g("crank");
+        const top = CRANK_Y - (R + ROD) - 60;
+        el("rect", { x: cx - 70, y: top, width: 140, height: 2 * R + 130, fill: "#1b2431", stroke: "#56657a", "stroke-width": 6, rx: 6 }, cyl);
+        el("rect", { x: cx - 84, y: top - 34, width: 168, height: 40, fill: "#2a3647", rx: 8 }, head);
+        el("rect", { x: cx - 8, y: top - 70, width: 16, height: 40, fill: "#c9d1db" }, head);
+        parts.spark = el("circle", { cx, cy: top - 4, r: 0, fill: "#fff6c8" }, head);
+        if (kind === 4) {
+          parts.vIn = el("g", {}, head); el("rect", { x: cx - 41, y: top - 60, width: 8, height: 62, fill: "#c9d1db" }, parts.vIn); el("ellipse", { cx: cx - 37, cy: top + 4, rx: 22, ry: 7, fill: "#c9d1db" }, parts.vIn);
+          parts.vEx = el("g", {}, head); el("rect", { x: cx + 33, y: top - 60, width: 8, height: 62, fill: "#c9d1db" }, parts.vEx); el("ellipse", { cx: cx + 37, cy: top + 4, rx: 22, ry: 7, fill: "#c9d1db" }, parts.vEx);
+          parts.cam = el("g", {}, head); el("circle", { cx: cx, cy: top - 104, r: 22, fill: "#3b4a60" }, parts.cam); el("path", { d: `M${cx - 12} ${top - 104} Q${cx} ${top - 150} ${cx + 12} ${top - 104} Z`, fill: "#ff9a5c" }, parts.cam);
+          el("path", { d: `M${cx - 84} ${top - 14} L${cx - 190} ${top - 120}`, stroke: "#2f6f9f", "stroke-width": 34, "stroke-linecap": "round", fill: "none" }, head);
+          el("path", { d: `M${cx + 84} ${top - 14} L${cx + 190} ${top - 120}`, stroke: "#5a5f66", "stroke-width": 34, "stroke-linecap": "round", fill: "none" }, head);
+          parts.inPath = (u) => ({ x: cx - 190 + u * 160, y: top - 120 + u * 140 });
+          parts.exPath = (u) => ({ x: cx + 30 + u * 160, y: top + 20 - u * 140 });
+        } else {
+          el("rect", { x: cx + 62, y: top + R + 40, width: 120, height: 34, fill: "#5a5f66", rx: 8 }, cyl);
+          el("rect", { x: cx - 182, y: top + R + 70, width: 120, height: 34, fill: "#2f6f9f", rx: 8 }, cyl);
+          parts.inPath = (u) => ({ x: cx - 180 + u * 150, y: top + R + 87 - u * 40 });
+          parts.exPath = (u) => ({ x: cx + 20 + u * 170, y: top + R + 57 });
+        }
+        parts.rod = el("line", { stroke: "#9fb0c4", "stroke-width": 18, "stroke-linecap": "round" }, body);
+        parts.piston = el("rect", { x: cx - 62, width: 124, height: 70, rx: 8, fill: "#d8dee6" }, body);
+        el("circle", { cx, cy: CRANK_Y, r: 78, fill: "#232e3d", stroke: "#56657a", "stroke-width": 6 }, crankG);
+        parts.pin = el("circle", { r: 16, fill: "#ff7a2f" }, crankG);
+        parts.flowIn = Array.from({ length: 14 }, () => el("circle", { r: 7, fill: "#49b6ff" }, root));
+        parts.flowEx = Array.from({ length: 14 }, () => el("circle", { r: 8, fill: "#9aa3ad" }, root));
+        parts.dots = Array.from({ length: 8 }, (_, i) => el("circle", { cx: cx - 105 + i * 30, cy: CRANK_Y + 150, r: 10, fill: "#2a3647" }, root));
+        parts.cx = cx; parts.top = top;
+        return parts;
+      }
+      const e4 = engine(document.getElementById("eng4"), 300, 4);
+      const e2 = engine(document.getElementById("eng2"), 780, 2);
+      // The drawing is 1080 x 1920 units, fitted whole into the frame: points, labels and the camera are worked out from that and the
+      // frame's size, never measured, so a 480 px draft and the full render frame the same.
+      const space = vfMotion.space(1080, 1920);
+      const svgPoint = (x, y) => space.px(x, y);
+      const place = (node, x, y) => { const p = svgPoint(x, y); node.style.left = p.x + "px"; node.style.top = p.y + "px"; };
+      // Where the camera looks, in shares of the frame's shorter side from its centre (what the rig takes).
+      const aim = (x, y) => space.aim(x, y);
+
+      const lab4 = document.getElementById("lab4"), lab2 = document.getElementById("lab2");
+      lab4.textContent = said("4-stroke") || said("four-stroke"); lab2.textContent = said("2-stroke") || said("two-stroke");
+      place(lab4, 300, e4.top - 190); place(lab2, 780, e2.top - 190);
+      const STAGES = ["intake", "compression", "power", "exhaust"].map((w, i) => {
+        const n = document.createElement("div"); n.className = "stage"; n.textContent = said(w); document.getElementById("stages").appendChild(n);
+        n.style.left = svgPoint(300 + (i - 1.5) * 126, 0).x + "px"; n.style.top = svgPoint(0, CRANK_Y + 210).y + "px";
+        return n;
+      });
+
+      // ---- the crank angles: pinned to the stroke words, linear in between, then a steady speed ----
+      const OMEGA = Math.PI / Math.max(0.6, Math.min(1.4, (cue.exhaust - cue.intake) / 3 || 1));
+      const anchors = [[cue.intake, 0], [cue.compression, Math.PI], [cue.power, 2 * Math.PI], [cue.exhaust, 3 * Math.PI]].sort((a, b) => a[0] - b[0]);
+      function theta4(t) {
+        if (t >= cue.split) return OMEGA * (t - cue.split) * 0.5;
+        if (t <= anchors[0][0]) return (t - anchors[0][0]) * OMEGA;
+        for (let i = 1; i < anchors.length; i += 1) if (t <= anchors[i][0]) { const [t0, a0] = anchors[i - 1], [t1, a1] = anchors[i]; return a0 + ((t - t0) / Math.max(1e-3, t1 - t0)) * (a1 - a0); }
+        const [tl3, a3] = anchors[anchors.length - 1]; return a3 + (t - tl3) * OMEGA;
+      }
+      const theta2 = (t) => (t >= cue.split ? OMEGA * (t - cue.split) * 0.5 : OMEGA * t);
+
+      function drawEngine(p, theta, s, flowSeed, t) {
+        const c = vfMotion.crank(theta, { r: R, l: ROD });
+        const pistonTop = CRANK_Y - c.piston - 35;
+        p.piston.setAttribute("y", pistonTop.toFixed(2));
+        p.pin.setAttribute("cx", (p.cx + c.pinX).toFixed(2)); p.pin.setAttribute("cy", (CRANK_Y - c.pinY).toFixed(2));
+        p.rod.setAttribute("x1", (p.cx + c.pinX).toFixed(2)); p.rod.setAttribute("y1", (CRANK_Y - c.pinY).toFixed(2));
+        p.rod.setAttribute("x2", p.cx); p.rod.setAttribute("y2", (pistonTop + 35).toFixed(2));
+        p.spark.setAttribute("r", (s.spark * 22).toFixed(2));
+        if (p.vIn) { p.vIn.style.transform = `translateY(${(s.intake * 22).toFixed(2)}px)`; p.vEx.style.transform = `translateY(${(s.exhaust * 22).toFixed(2)}px)`; p.cam.style.transformOrigin = `${p.cx}px ${p.top - 104}px`; p.cam.style.transform = `rotate(${((s.cam * 180) / Math.PI).toFixed(2)}deg)`; }
+        const inflow = p.vIn ? s.intake : s.transfer;
+        vfMotion.flowOn(t, p.inPath, { seed: flowSeed, count: p.flowIn.length, speed: 1.1, width: 10 }).forEach((q, i) => { const n = p.flowIn[i]; n.setAttribute("cx", q.x.toFixed(1)); n.setAttribute("cy", q.y.toFixed(1)); n.setAttribute("opacity", (q.a * inflow).toFixed(3)); });
+        vfMotion.flowOn(t, p.exPath, { seed: flowSeed + 9, count: p.flowEx.length, speed: 1.3, width: 12 }).forEach((q, i) => { const n = p.flowEx[i]; n.setAttribute("cx", q.x.toFixed(1)); n.setAttribute("cy", q.y.toFixed(1)); n.setAttribute("opacity", (q.a * s.exhaust).toFixed(3)); });
+      }
+      vfrey.onFrame((t) => {
+        const a4 = theta4(t), a2 = theta2(t), s4 = vfMotion.stroke4(a4), s2 = vfMotion.stroke2(a2);
+        drawEngine(e4, a4, s4, 3, t);
+        drawEngine(e2, a2, s2, 5, t);
+        const lit = t >= cue.intake - 0.05 && t < cue.two ? s4.i : -1;
+        STAGES.forEach((n, i) => n.classList.toggle("on", i === lit));
+        // Power strokes since the split, as dots (no digits: only the script's numbers go on screen).
+        const since = (th, kind) => (t < cue.split ? 0 : kind === 4 ? Math.floor((th + Math.PI * 2) / (4 * Math.PI)) : Math.floor(th / (2 * Math.PI)) + 1);
+        e4.dots.forEach((d, i) => d.setAttribute("fill", i < Math.min(8, since(a4, 4)) ? "#ff7a2f" : "#2a3647"));
+        e2.dots.forEach((d, i) => d.setAttribute("fill", i < Math.min(8, since(a2, 2)) ? "#ff7a2f" : "#2a3647"));
+      });
+
+      // ---- the hook: the title lands still, the engine assembles from its parts (arrivals decelerate, from offset, never from 0) ----
+      const titleSpans = vfMotion.kinetic("#title", vfrey.script.title);
+      vfMotion.typeIn(tl, titleSpans, 0.08, { style: "punch" });
+      if (ASSEMBLE) [e4, e2].forEach((p, k) => {
+        tl.fromTo(p.head.parentNode.querySelectorAll(".part"), { y: (i) => [-260, -140, 140, 260][i] || 0, x: (i) => (k ? 1 : -1) * [40, 90, 60, 20][i] || 0 }, { y: 0, x: 0, duration: 0.6, ease: "power4.out", stagger: 0.07 }, 0.05 + k * 0.12);
+      });
+      tl.to("#title", { yPercent: -160, autoAlpha: 0, duration: 0.3, ease: "power3.in" }, Math.max(1.2, lineStart(1) - 0.3));
+
+      // ---- the camera ----
+      const both = aim(540, 820), on4 = aim(300, 820), on2 = aim(780, 820), valves = aim(300, e4.top - 40);
+      const rig = vfMotion.rig({ world: "#world" });
+      // Calm: the engines run, the camera rests. The hook is one slow push (10 % in 1.4 s); every new framing is a cut on its word, 2.5 s
+      // or longer apart; nothing zooms back within 4 s; the payoff is one slow pull. Shake and whip are left out (cut instead).
+      rig.shot(0, { x: both.x, y: both.y, zoom: 1, dur: 0 }).push(0.05, { zoom: 1.1, dur: 1.4, name: "hook" }).hold(0.08, 1.0);
+      // Calm camera: a framing lasts 2.5 s or longer, so a cut that would come sooner is skipped; the camera rests between cuts.
+      let lastCut = 0.05;
+      const cutTo = (t, spec) => { if (t - lastCut < 2.5) return false; rig.cut(t, spec); lastCut = t; return true; };
+      cutTo(cue.four - 0.1, { x: on4.x, y: on4.y, zoom: 1.45, name: "four-stroke" });
+      if (cue.valve !== null && cue.valve < cue.two - 1) cutTo(cue.valve - 0.05, { x: valves.x, y: valves.y, zoom: 1.7, name: "valves" });
+      cutTo(cue.two - 0.12, { x: on2.x, y: on2.y, zoom: 1.45, name: "two-stroke" });
+      cutTo(cue.split, { x: both.x, y: both.y, zoom: 1.05, name: "split" });
+      if (cue.last - lastCut >= 2.5) rig.pull(cue.last, { zoom: 0.95, y: both.y + 0.03, dur: END - cue.last + 1, name: "payoff" });
+      rig.fill(0, END).mount();
+      rig.keepInFrame(".lab, .stage");
+      vfrey.captions("#captions", { style: "box" });
+    </script>
+  </body>
+</html>
