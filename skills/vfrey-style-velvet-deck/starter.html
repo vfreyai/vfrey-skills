@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- vfrey style rules: change the hero picture on every script line and finish before the line ends (no hold past 3 s); the only numeral on a frame is the one that line says (no count-up through other values); frame 0 already shows a whole word and a picture of the first noun (nothing still entering). -->
+<!-- vfrey-demo (vfrey-style-velvet-deck): the example film's own words and numbers. Replace every one with words and figures from your script, or remove it, before you render: vfrey rejects a video that still shows one and lists them all.
+     ["THE GAME", "ITALY", "III", "MILAN", "FRANCE", "NO EVIDENCE", "LONDON", "A game first.", "Fortune telling", "THE MOON", "REFLECTED", "PHASES", "DAYS", "XYZ"] -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+<script src="vfrey/gsap.min.js"></script>
+<script src="vfrey/vfrey.js"></script>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0b0304; }
+  #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0b0304; }
+  #gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 42% 40%, rgba(8,2,3,0) 50%, rgba(8,2,3,0.5) 100%); pointer-events: none; }
+  #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0">
+  <canvas id="gl"></canvas>
+  <div id="vig"></div>
+  <div id="captions"></div>
+</div>
+<script>
+  const tl = vfrey.timeline();
+  vfrey.captions("#captions", { style: "box", font: '"Playfair Display", serif', size: 88, color: "#F7ECD2", highlight: "#FFC85A", highlightText: "#FFF6E0", plate: "line", plateColor: "rgba(20,5,7,0.88)", maxWords: 3, maxChars: 17 });
+</script>
+<script src="scene3d.js"></script>
+</body>
+</html>

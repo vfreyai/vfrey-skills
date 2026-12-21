@@ -1,0 +1,267 @@
+<!doctype html>
+<!-- vfrey style rules: change the hero picture on every script line and finish before the line ends (no hold past 3 s); the only numeral on a frame is the one that line says (no count-up through other values); frame 0 already shows a whole word and a picture of the first noun (nothing still entering). -->
+<!-- Scale Ladder: one continuous pull-back from a hill out to the whole universe, level by level, every size and distance true.
+     The scale is an eased staircase in log10 space (a hold per spoken line, a sine in-out transfer between holds), drawn in one canvas.
+     PLACEHOLDERS to change for another topic: the CFG block (the levels, one per spoken line, and the words that raise each label). -->
+<!-- vfrey-demo (vfrey-style-scale-ladder): the example film's own words and numbers. Replace every one with words and figures from your script, or remove it, before you render: vfrey rejects a video that still shows one and lists them all.
+     ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "List of nearest stars", "Proxima Centauri", "Alpha Centauri A", "Alpha Centauri B", "Barnard's Star", "Luhman 16", "Wolf 359", "Lalande 21185", "Sirius", "Gliese 65", "Ross 154", "Ross 248", "Epsilon Eridani", "Lacaille 9352", "Ross 128", "EZ Aquarii", "61 Cygni", "Procyon", "Struve 2398", "Andromeda", "Triangulum", "LMC"] -->
+<html lang="en">
+  <head>
+    <!-- demo text: the CFG block below (levels, dimension texts, keyed words) and the script lines are the example film's; replace them with your own numbers and units. -->
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+    <script src="vfrey/gsap.min.js"></script>
+    <script src="vfrey/vfrey.js"></script>
+    <script src="vfrey/motion.js"></script>
+    <script src="land.js"></script>
+    <script src="sl-base.js"></script>
+    <script src="sl-camera.js"></script>
+    <script src="sl-human.js"></script>
+    <script src="sl-space.js"></script>
+    <script src="sl-web.js"></script>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #060c1c; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #060c1c; color: #f7ecd4; font-family: "Google Sans Flex", "Baloo 2", sans-serif; }
+      #cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+      #world { position: absolute; inset: 0; pointer-events: none; }
+      #hud { position: absolute; left: 0; top: 0; width: 720px; height: 1280px; transform-origin: 0 0; pointer-events: none; }
+      .plate { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 700; font-size: 38px; line-height: 1; letter-spacing: 0.005em; padding: 9px 18px 10px; border-radius: 16px; background: rgba(6, 12, 30, 0.84); border: 2px solid rgba(247, 236, 212, 0.75); color: #f7ecd4; will-change: transform; }
+      .name { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 700; font-size: 36px; line-height: 1; color: #f7ecd4; text-shadow: 0 2px 0 #060c1c, 0 0 10px #060c1c, 0 0 18px #060c1c; will-change: transform; }
+      #pin { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 34px; line-height: 1; letter-spacing: 0.06em; color: #fff; background: #ff5a4a; padding: 9px 18px 10px; border-radius: 14px; box-shadow: 0 0 0 3px rgba(255, 244, 224, 0.9), 0 6px 18px rgba(0, 0, 0, 0.35); will-change: transform; }
+      #pin::after { content: ""; position: absolute; left: 50%; bottom: -13px; width: 0; height: 0; margin-left: -10px; border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 14px solid #ff5a4a; }
+      #bar { position: absolute; left: 0; top: 0; font-weight: 700; font-size: 36px; line-height: 1; color: #f7ecd4; text-align: right; text-shadow: 0 2px 0 #060c1c, 0 0 12px #060c1c; white-space: nowrap; will-change: transform; }
+      #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+      #captions .vf-w { padding: 0 5px; font-weight: 800; letter-spacing: 0.005em; color: #e3d8c0; text-shadow: 0 0 14px #060c1c, 0 4px 0 #060c1c, 0 0 3px #060c1c; }
+      #captions .vf-w[data-k] { color: #ffcf6b; }
+      #captions .vf-w.on { color: #ffffff; }
+      #captions .vf-w.on[data-k] { color: #ffd77f; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0">
+      <canvas id="cv"></canvas>
+      <div id="world"><div class="layer" data-depth="1" style="position:absolute;inset:0"></div></div>
+      <div id="hud" data-vfrey-style-element>
+        <div id="pin">YOU</div>
+        <div id="bar"></div>
+        <div id="dim" class="plate" style="opacity:0"></div>
+        <div id="nm" class="name" style="opacity:0"></div>
+        <div id="nm2" class="name" style="opacity:0"></div>
+      </div>
+      <div id="captions"></div>
+    </div>
+    <script>
+      const T = vfrey.timing, W = vfrey.frame.width, H = vfrey.frame.height, END = T.durationSec, K = W / 720;
+      window.SL.K = K;
+      const SLx = window.SL, PAL = SLx.PAL, C = SLx.C, TAU = SLx.TAU, clamp = SLx.clamp, smooth = SLx.smooth, out4 = SLx.out4, sine = SLx.sine;
+      // PLACEHOLDERS: one level per spoken line. L is log10 of the frame width in metres at the hold; (ax, ay) is where the pin sits.
+      // dim.kind picks the dimension line, dim.text is what it says, dim.word is the spoken word that raises it. Keep it one JSON line.
+      const CFG = /*SL_CFG*/{"levels":[{"id":"hill","L":0.5,"ax":300,"ay":450},{"id":"town","L":3.38,"ax":360,"ay":540},{"id":"earth","L":7.263,"ax":360,"ay":445,"dim":{"kind":"earth","text":"12,742 km","word":"^12,742$"}},{"id":"moon","L":8.965,"ax":360,"ay":490,"dim":{"kind":"moon","text":"384,000 km","word":"^384,000$"}},{"id":"sun","L":11.71,"ax":572,"ay":480,"dim":{"kind":"sun","text":"150 million km","word":"^150$"}},{"id":"solar","L":13.22,"ax":360,"ay":475,"dim":{"kind":"neptune","text":"4.5 billion km","word":"^4.5$"}},{"id":"stars","L":17.314,"ax":330,"ay":490,"dim":{"kind":"proxima","text":"4.2 light-years","word":"^4.2$","name":"Proxima"}},{"id":"galaxy","L":21.0,"ax":360,"ay":640,"dim":{"kind":"galaxy","text":"100,000 light-years","word":"^100,000$"}},{"id":"universe","L":27.09,"ax":360,"ay":480,"dim":{"kind":"universe","text":"93 billion light-years","word":"^93$"}},{"id":"hill","cut":true,"L":0.5,"ax":300,"ay":450}],"keys":["^12,742$","^kilometers$","^384,000$","^150$","^million$","^4\\.5$","^billion$","^4\\.2$","^light-years?$","^100,000$","^93$","^30$","^hill\\.?$","^you\\.?$"]}/*END*/;
+      const MOON_I = CFG.levels.findIndex((l) => l.id === "moon");
+      const CAM = SLx.camera(T, Object.assign({ levels: CFG.levels, lag: 0.5, creep: 0.025 }, CFG.cam || {}));
+      const cv = document.getElementById("cv"); cv.width = W; cv.height = H; const vctx = cv.getContext("2d", { willReadFrequently: true }); const ocv = document.createElement("canvas"); ocv.width = W; ocv.height = H; const ctx = ocv.getContext("2d"); // draw off screen, show the finished frame in one blit, so a frame grabbed early still shows a whole picture
+      const hud = document.getElementById("hud"); hud.style.transform = "scale(" + K + ")";
+      const pinEl = document.getElementById("pin"), barEl = document.getElementById("bar"), dimEl = document.getElementById("dim"), nmEl = document.getElementById("nm"), nm2El = document.getElementById("nm2");
+      const KEYRE = CFG.keys.map((k) => new RegExp(k, "i"));
+
+      // when each level's dimension label is raised: on the spoken word, else a moment into the line
+      const dimAt = CFG.levels.map((l, i) => {
+        if (!l.dim || !T.lines[i]) return null; const re = new RegExp(l.dim.word), ln = T.lines[i];
+        const w = (T.words || []).find((w) => w.start >= ln.start - 0.05 && w.start <= ln.end + 0.05 && re.test(String(w.text).replace(/[^\w.,]/g, "").replace(/[.,]$/, "")));
+        return w ? Math.max(0, w.start - 0.1) : ln.start + 0.6;
+      });
+
+      // ------------------------------------------------------------------ the frame
+      const rg = { };
+      function drawBg(c, cam, L) {
+        const g = c.createLinearGradient(0, 0, 0, 1280); g.addColorStop(0, PAL.night0); g.addColorStop(0.55, PAL.night1); g.addColorStop(1, "#0e2142");
+        c.fillStyle = g; c.fillRect(0, 0, 720, 1280);
+        const sa = smooth(L, 3.0, 6.0); if (sa > 0.01) {
+          const sf = SLx.space.starfield(); c.fillStyle = PAL.cream;
+          for (let i = 0; i < sf.length; i++) { const s = sf[i]; c.globalAlpha = sa * (0.35 + 0.35 * Math.sin(cam.t * s[4] + s[3])) ; c.beginPath(); c.arc(s[0], s[1], s[2], 0, TAU); c.fill(); }
+          c.globalAlpha = 1;
+        }
+      }
+      function decadeRings(c, cam, ppm) { // one faint ring per power of ten around the pin, so a pull through empty space still reads as a pull
+        c.save(); c.strokeStyle = "rgba(247,236,212,0.11)"; c.lineWidth = 1.4; c.setLineDash([2, 7]);
+        for (let k = -1; k < 28; k++) { const r = Math.pow(10, k) * ppm; if (r < 26 || r > 760) continue; const a = smooth(r, 26, 70) * (1 - smooth(r, 520, 760)); c.globalAlpha = a; c.beginPath(); c.arc(cam.ax, cam.ay, r, 0, TAU); c.stroke(); }
+        c.restore();
+      }
+      // zoom dust: while the camera is pulling back, seeded specks stream outward from the pin in log space, one streak per speck, so a long pull never shows an empty frame
+      const DUST = []; { let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; for (let i = 0; i < 150; i++) DUST.push([rnd(), rnd() * TAU, 0.8 + rnd() * 1.6, 0.4 + rnd() * 0.6]); }
+      function zoomDust(c, cm, L) {
+        const t = cm.t, rate = Math.abs(CAM.at(t + 0.05).L - CAM.at(Math.max(0, t - 0.05)).L) / 0.1, k = smooth(rate, 0.5, 2.2);
+        if (k < 0.02 || L < 3.6) return;
+        c.save(); c.lineCap = "round";
+        for (let i = 0; i < DUST.length; i++) {
+          const d = DUST[i], u = (((d[0] - L * 0.55) % 1) + 1) % 1, r = 36 * Math.pow(26, u), a = smooth(u, 0, 0.18) * (1 - smooth(u, 0.78, 1)) * k * d[3] * 0.7;
+          const x0 = cm.ax + Math.cos(d[1]) * r, y0 = cm.ay + Math.sin(d[1]) * r, len = (6 + 70 * k) * (0.3 + u);
+          const x1 = cm.ax + Math.cos(d[1]) * (r + len), y1 = cm.ay + Math.sin(d[1]) * (r + len);
+          if (x0 < -80 || x0 > 800 || y0 < -80 || y0 > 1360) continue;
+          c.globalAlpha = a; c.strokeStyle = "rgba(235,242,255,1)"; c.lineWidth = d[2]; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+        }
+        c.restore();
+      }
+      function drawWorld(c, cam) {
+        const L = cam.L, ppm = 720 / Math.pow(10, L), cm = { ppm: ppm, ax: cam.ax, ay: cam.ay, t: cam.t, sunAng: Math.PI, moonT: cam.t - (CAM.e[MOON_I] || 0) };
+        drawBg(c, cm, L);
+        if (L > 3.6) decadeRings(c, cm, ppm);
+        zoomDust(c, cm, L);
+        if (L > 21.4) SLx.web.drawUniverse(c, cm, L);
+        SLx.space.drawGalaxy(c, cm);
+        SLx.space.drawNearby(c, cm);
+        SLx.space.drawSolar(c, cm);
+        if (L > 11.0 && L < 12.6) SLx.space.lightPulse(c, cm, 3.2);
+        SLx.space.drawMoon(c, cm);
+        SLx.space.drawEarth(c, cm);
+        const Rpx = C.R_EARTH * ppm; SLx.space.drawWash(c, cm, smooth(Rpx, 1400, 3200));
+        // town medallion
+        const tR = SLx.human.TOWN_R * ppm;
+        if (tR > 4 && Rpx > 400) { const a = smooth(tR, 4, 16); c.save(); c.globalAlpha = a; c.translate(cm.ax, cm.ay); c.scale(ppm, ppm); SLx.human.drawTown(c, { ppm: ppm, t: cam.t }); c.restore(); }
+        // the hill bubble
+        const hR = SLx.human.HILL_R * ppm;
+        if (hR > 2.5) { const night = cam.repr ? 1 : 0.1 * smooth(cam.t, 0, 3); const wave = cam.repr ? 1 : 1 - 0.75 * smooth(cam.t, 1.6, 2.8); c.save(); c.globalAlpha = smooth(hR, 2.5, 9); c.translate(cm.ax, cm.ay); c.scale(ppm, ppm); SLx.human.drawHill(c, { ppm: ppm, t: cam.t, night: night, wave: wave }); c.restore(); }
+        return cm;
+      }
+
+      // ------------------------------------------------------------------ the overlay: ruler, scale bar, dimension line, pin
+      function drawRuler(c, L, cam) {
+        const x = 38, y0 = 880, y1 = 270, yy = (l) => y0 + (y1 - y0) * (l - 0.5) / (27.0 - 0.5);
+        c.save(); c.lineCap = "round";
+        c.strokeStyle = "rgba(247,236,212,0.55)"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1); c.stroke();
+        for (let d = 1; d <= 27; d++) { const y = yy(d), big = d % 5 === 0; c.strokeStyle = big ? "rgba(247,236,212,0.9)" : "rgba(247,236,212,0.5)"; c.lineWidth = big ? 3 : 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (big ? 16 : 9), y); c.stroke(); }
+        // the marker: a coral triangle at the current scale, and the passed part of the ruler filled
+        const my = yy(clamp(L, 0.5, 27)); c.strokeStyle = PAL.gold; c.lineWidth = 5; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, my); c.stroke();
+        c.fillStyle = PAL.coral; c.beginPath(); c.moveTo(x + 4, my); c.lineTo(x + 30, my - 13); c.lineTo(x + 30, my + 13); c.closePath(); c.fill(); c.strokeStyle = "#fff4e0"; c.lineWidth = 2.5; c.stroke();
+        c.restore();
+      }
+      function drawBar(c, ppm) {
+        const nb = SLx.niceBar(ppm, 100, 300); if (!nb) { barEl.style.opacity = 0; return; }
+        barEl.style.opacity = 1; const x1 = 690, x0 = x1 - nb.px, y = 214;
+        c.save(); c.strokeStyle = "#060c1c"; c.lineWidth = 9; c.lineCap = "butt"; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.moveTo(x0, y - 11); c.lineTo(x0, y + 11); c.moveTo(x1, y - 11); c.lineTo(x1, y + 11); c.stroke();
+        c.strokeStyle = PAL.cream; c.lineWidth = 4; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.moveTo(x0, y - 10); c.lineTo(x0, y + 10); c.moveTo(x1, y - 10); c.lineTo(x1, y + 10); c.stroke(); c.restore();
+        barEl.textContent = SLx.lenLabel(nb.m); barEl.style.transform = "translate(" + (x1 - barEl.offsetWidth) + "px," + (y - 56) + "px)";
+      }
+      function dimLine(c, x0, y0, x1, y1, a, off, at) { // a dimension line, offset sideways, with end ticks; returns the middle
+        const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * off, ny = dx / L * off;
+        c.save(); c.globalAlpha = a; for (let pass = 0; pass < 2; pass++) { c.strokeStyle = pass ? PAL.cream : "#060c1c"; c.lineWidth = pass ? 3 : 8; c.lineCap = "round"; c.beginPath(); c.moveTo(x0 + nx, y0 + ny); c.lineTo(x1 + nx, y1 + ny); c.moveTo(x0 + nx * 1.5 - dy / L * 0, y0 + ny * 1.5); c.lineTo(x0 + nx * 0.5, y0 + ny * 0.5); c.moveTo(x1 + nx * 1.5, y1 + ny * 1.5); c.lineTo(x1 + nx * 0.5, y1 + ny * 0.5); c.stroke(); }
+        const f = at == null ? 0.5 : at; c.restore(); return [x0 + dx * f + nx, y0 + dy * f + ny];
+      }
+      function plateAt(el, x, y, a) { el.style.opacity = a; el.style.transform = "translate(" + (x - el.offsetWidth / 2) + "px," + (y - el.offsetHeight / 2) + "px)"; }
+      function nameAt(el, x, y, a, left) { el.style.opacity = a; el.style.transform = "translate(" + (left ? x - el.offsetWidth : x) + "px," + (y - el.offsetHeight / 2) + "px)"; }
+      function drawDim(c, cam, cm) {
+        // find the level whose label is up
+        let showI = -1, a = 0;
+        for (let i = 1; i < CFG.levels.length; i++) {
+          const l = CFG.levels[i]; if (!l.dim || dimAt[i] == null || l.cut) continue;
+          const nextD = CAM.d[i + 1] != null ? CAM.d[i + 1] : 1e9, ta = out4((cam.t - dimAt[i]) / 0.4), tb = 1 - smooth(cam.t, nextD - 0.6, nextD + 0.1);
+          const v = ta * tb; if (v > a) { a = v; showI = i; }
+        }
+        if (cam.repr || showI < 0 || a < 0.02) { dimEl.style.opacity = 0; nmEl.style.opacity = 0; nm2El.style.opacity = 0; return; }
+        const d = CFG.levels[showI].dim, ppm = cm.ppm, ax = cm.ax, ay = cm.ay; let mid = null, nm = null, nm2 = null, plateRect = null;
+        if (dimEl.textContent !== d.text) dimEl.textContent = d.text;
+        const Rl = (m) => m * ppm;
+        if (d.kind === "earth") { const R = Rl(C.R_EARTH), y = ay + R + 30; mid = dimLine(c, ax - R, y, ax + R, y, a, 0); mid = [mid[0], y + 44]; }
+        else if (d.kind === "moon") { const th = SLx.space.moonAng(cm.moonT), r = Rl(C.D_MOON); { const mx = ax + Math.cos(th) * r, my = ay + Math.sin(th) * r; nm = { t: "Moon", x: mx, y: my }; nm2 = { t: "Earth", x: ax, y: ay + 6 }; } mid = dimLine(c, ax + Math.cos(th) * Rl(C.R_EARTH), ay + Math.sin(th) * Rl(C.R_EARTH), ax + Math.cos(th) * (r - 9), ay + Math.sin(th) * (r - 9), a, 30, 0.62); }
+        else if (d.kind === "sun") { const sp = SLx.space.sunPos(cm); mid = dimLine(c, sp[0] + 30, sp[1], ax - 8, ay, a, -50, 0.36); }
+        else if (d.kind === "neptune") { const np = SLx.space.planetPos(cm, "Neptune"), sp = SLx.space.sunPos(cm); mid = dimLine(c, sp[0], sp[1], np[0], np[1], a, 24); nm = { t: "Neptune", x: np[0], y: np[1] }; const pl = SLx.space.plutoPos(cm); nm2 = { t: "Pluto", x: pl[0], y: pl[1] }; }
+        else if (d.kind === "proxima") { const pp = SLx.space.proxPos(cm); mid = dimLine(c, ax, ay, pp[0], pp[1], a, 26); nm = { t: d.name || "", x: pp[0], y: pp[1] }; }
+        else if (d.kind === "galaxy") { const R = 50000 * C.LY * ppm, cy = ay - 26700 * C.LY * ppm, y = cy + R + 30; mid = dimLine(c, ax - R, y, ax + R, y, a, 0); mid = [mid[0], y + 44]; }
+        else if (d.kind === "universe") { const R = C.R_UNIVERSE * ppm, y = ay + R + 30; mid = dimLine(c, ax - R, y, ax + R, y, a, 0); mid = [mid[0], y + 44]; }
+        if (mid) {
+          const w = dimEl.offsetWidth, h = dimEl.offsetHeight; let px = clamp(mid[0], w / 2 + 14, 706 - w / 2), py = mid[1];
+          // keep the plate off the YOU pin: slide it sideways past the pin, or below it if there is no room
+          if (Math.abs(px - ax) < w / 2 + 56 && py > ay - 92 - h / 2 && py < ay + 14 + h / 2) {
+            const side = px < ax ? -1 : 1, nx = ax + side * (w / 2 + 60);
+            if (nx - w / 2 > 12 && nx + w / 2 < 708) px = nx; else py = ay + 64;
+          }
+          plateAt(dimEl, px, py, a); plateRect = [px - w / 2 - 4, py - h / 2 - 4, px + w / 2 + 4, py + h / 2 + 4];
+        }
+        const pw = pinEl.offsetWidth, ph = pinEl.offsetHeight, avoid = [[ax - pw / 2 - 6, ay - 17 - ph - 6, ax + pw / 2 + 6, ay + 14], [400, 95, 720, 235]];
+        if (plateRect) avoid.push(plateRect);
+        function putName(el, n) { // put a name beside its marker where it meets neither the pin, the plate, the bar nor another name
+          if (!n || !n.t) { el.style.opacity = 0; return; }
+          if (el.textContent !== n.t) el.textContent = n.t;
+          const w = el.offsetWidth, h = el.offsetHeight || 40, C2 = [[0, -34], [0, 34], [w / 2 + 24, 0], [-(w / 2 + 24), 0], [0, -66], [0, 66], [w / 2 + 24, -34], [-(w / 2 + 24), 34]];
+          let best = null;
+          for (const c2 of C2) {
+            const cx = n.x + c2[0], cy = n.y + c2[1], r = [cx - w / 2 - 4, cy - h / 2 - 4, cx + w / 2 + 4, cy + h / 2 + 4];
+            if (r[0] < 6 || r[2] > 714 || r[1] < 150 || r[3] > 800) continue;
+            if (avoid.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) continue;
+            best = { cx, cy, r }; break;
+          }
+          if (!best) { const c2 = C2[0]; best = { cx: n.x + c2[0], cy: n.y + c2[1], r: [n.x - w / 2, n.y - 60, n.x + w / 2, n.y - 10] }; }
+          plateAt(el, best.cx, best.cy, a); avoid.push(best.r);
+        }
+        putName(nmEl, nm); putName(nm2El, nm2);
+      }
+      // the scale you came from, shrunk into a round emblem on the pin once its true drawing is under a few pixels
+      const OBJ_M = { hill: 28, town: 2000, earth: 1.2742e7, moon: 7.688e8, sun: 3.0e11, solar: 1.5e13, stars: 1.9e17, galaxy: 9.46e20 };
+      function drawMemory(c, cam, cm) {
+        if (cam.repr) return; const u = cam.u, k = Math.abs(u - Math.round(u)) < 0.002 ? Math.round(u) - 1 : Math.floor(u);
+        if (k < 0 || !LADDER[k]) return; const id = LADDER[k].id; if (!OBJ_M[id]) return;
+        const a = 1 - smooth(OBJ_M[id] * cm.ppm, 1.5, 9); if (a < 0.02) return;
+        const r = 33 * (0.72 + 0.28 * a), x = cam.ax, y = cam.ay;
+        c.save(); c.globalAlpha = a; c.fillStyle = "rgba(6,12,28,0.88)"; c.beginPath(); c.arc(x, y, r + 5, 0, TAU); c.fill(); rung(c, id, x, y, r);
+        c.strokeStyle = PAL.paper; c.lineWidth = 3.5; c.beginPath(); c.arc(x, y, r + 1.5, 0, TAU); c.stroke(); c.restore();
+      }
+      function drawPin(c, cam) {
+        const arr = out4((cam.t - 0.12) / 0.45), x = cam.ax, y = cam.ay;
+        // the glow dot on the spot
+        const gg = c.createRadialGradient(x, y, 0, x, y, 26); gg.addColorStop(0, "rgba(255,120,100,0.95)"); gg.addColorStop(0.3, "rgba(255,90,74,0.5)"); gg.addColorStop(1, "rgba(255,90,74,0)");
+        c.save(); c.globalAlpha = arr; c.fillStyle = gg; c.beginPath(); c.arc(x, y, 26, 0, TAU); c.fill(); c.fillStyle = "#fff4e0"; c.beginPath(); c.arc(x, y, 3.6, 0, TAU); c.fill(); c.restore();
+        pinEl.style.opacity = arr; pinEl.style.transform = "translate(" + (x - pinEl.offsetWidth / 2) + "px," + (y - pinEl.offsetHeight - 17 - (1 - arr) * 40) + "px)";
+      }
+
+
+      // ------------------------------------------------------------------ the ladder: nine rungs along the foot of the frame, the one you are on is lit
+      const RUNGS = ["hill", "town", "earth", "moon", "sun", "solar", "stars", "galaxy", "universe"];
+      function rung(c, id, x, y, r) { // a tiny emblem of each scale
+        c.save(); c.translate(x, y); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip();
+        if (id === "hill") { const g = c.createLinearGradient(0, -r, 0, r); g.addColorStop(0, "#1b2250"); g.addColorStop(0.6, "#c8647a"); g.addColorStop(1, "#f6b27a"); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); c.fillStyle = "#2f7a63"; c.beginPath(); c.ellipse(0, r * 1.1, r * 1.3, r * 0.75, 0, 0, TAU); c.fill(); c.fillStyle = PAL.coral; c.fillRect(-r * 0.1, -r * 0.1, r * 0.2, r * 0.4); }
+        else if (id === "town") { c.fillStyle = "#5f9a6d"; c.fillRect(-r, -r, 2 * r, 2 * r); c.strokeStyle = "#efe3c2"; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r * 0.5, 0, TAU); c.moveTo(-r, r * 0.2); c.lineTo(r, -r * 0.3); c.stroke(); c.fillStyle = "#d9744f"; [[-0.5, -0.5], [0.4, -0.4], [-0.3, 0.55], [0.5, 0.4], [0.1, -0.1]].forEach((p) => c.fillRect(p[0] * r, p[1] * r, r * 0.22, r * 0.18)); }
+        else if (id === "earth") { c.fillStyle = "#1d5f9a"; c.fillRect(-r, -r, 2 * r, 2 * r); c.fillStyle = "#79ab6a"; c.beginPath(); c.ellipse(-r * 0.2, r * 0.1, r * 0.55, r * 0.7, 0.5, 0, TAU); c.fill(); c.fillStyle = "rgba(4,8,30,0.6)"; c.fillRect(r * 0.15, -r, r, 2 * r); }
+        else if (id === "moon") { c.fillStyle = "#0b1630"; c.fillRect(-r, -r, 2 * r, 2 * r); c.strokeStyle = "rgba(247,236,212,0.8)"; c.lineWidth = 1.6; c.setLineDash([3, 3]); c.beginPath(); c.arc(0, 0, r * 0.68, 0, TAU); c.stroke(); c.setLineDash([]); c.fillStyle = "#58b6e6"; c.beginPath(); c.arc(0, 0, r * 0.2, 0, TAU); c.fill(); c.fillStyle = "#fff4d6"; c.beginPath(); c.arc(r * 0.48, -r * 0.48, r * 0.12, 0, TAU); c.fill(); }
+        else if (id === "sun") { c.fillStyle = "#0b1630"; c.fillRect(-r, -r, 2 * r, 2 * r); c.strokeStyle = "rgba(247,236,212,0.7)"; c.lineWidth = 1.6; c.beginPath(); c.arc(-r * 0.25, 0, r * 0.62, 0, TAU); c.stroke(); const g = c.createRadialGradient(-r * 0.25, 0, 0, -r * 0.25, 0, r * 0.55); g.addColorStop(0, "#fff0b8"); g.addColorStop(0.35, "rgba(255,190,90,0.8)"); g.addColorStop(1, "rgba(255,150,70,0)"); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); c.fillStyle = "#6fb7ff"; c.beginPath(); c.arc(r * 0.37, 0, r * 0.12, 0, TAU); c.fill(); }
+        else if (id === "solar") { c.fillStyle = "#0b1630"; c.fillRect(-r, -r, 2 * r, 2 * r); c.strokeStyle = "rgba(247,236,212,0.6)"; c.lineWidth = 1.3; [0.25, 0.45, 0.68, 0.9].forEach((q) => { c.beginPath(); c.arc(0, 0, r * q, 0, TAU); c.stroke(); }); c.fillStyle = "#ffd98a"; c.beginPath(); c.arc(0, 0, r * 0.12, 0, TAU); c.fill(); c.fillStyle = "#5c8cff"; c.beginPath(); c.arc(r * 0.64, r * 0.64, r * 0.1, 0, TAU); c.fill(); }
+        else if (id === "stars") { c.fillStyle = "#0b1630"; c.fillRect(-r, -r, 2 * r, 2 * r); c.strokeStyle = "rgba(247,236,212,0.5)"; c.lineWidth = 1.3; c.setLineDash([3, 3]); c.beginPath(); c.arc(0, 0, r * 0.6, 0, TAU); c.stroke(); c.setLineDash([]); [[-0.5, -0.3, "#ff8a5c"], [0.4, -0.55, "#ffe39a"], [0.1, 0.6, "#dff0ff"], [0.65, 0.2, "#ff9a66"], [-0.35, 0.45, "#ffb766"]].forEach((p) => { c.fillStyle = p[2]; c.beginPath(); c.arc(p[0] * r, p[1] * r, r * 0.11, 0, TAU); c.fill(); }); c.fillStyle = "#ffcf6b"; c.beginPath(); c.arc(0, 0, r * 0.1, 0, TAU); c.fill(); }
+        else if (id === "galaxy") { c.fillStyle = "#0b1630"; c.fillRect(-r, -r, 2 * r, 2 * r); const g = c.createRadialGradient(0, 0, 0, 0, 0, r * 0.9); g.addColorStop(0, "rgba(255,225,170,0.9)"); g.addColorStop(0.5, "rgba(170,205,255,0.35)"); g.addColorStop(1, "rgba(170,205,255,0)"); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); c.strokeStyle = "rgba(220,235,255,0.85)"; c.lineWidth = 1.8; for (let a = 0; a < 2; a++) { c.beginPath(); for (let q = 0; q <= 24; q++) { const th = a * Math.PI + q / 24 * 4.2, rr = r * (0.12 + 0.8 * q / 24); if (q) c.lineTo(Math.cos(th) * rr, Math.sin(th) * rr); else c.moveTo(Math.cos(th) * rr, Math.sin(th) * rr); } c.stroke(); } }
+        else { c.fillStyle = "#0e1e42"; c.fillRect(-r, -r, 2 * r, 2 * r); c.strokeStyle = "rgba(156,200,255,0.85)"; c.lineWidth = 1.3; const P = [[-0.6, -0.3], [-0.1, -0.6], [0.5, -0.35], [0.1, 0.05], [-0.5, 0.35], [0.45, 0.45], [0, 0.7]]; [[0, 1], [1, 2], [1, 3], [3, 4], [3, 5], [4, 6], [5, 6], [2, 3]].forEach((e) => { c.beginPath(); c.moveTo(P[e[0]][0] * r, P[e[0]][1] * r); c.lineTo(P[e[1]][0] * r, P[e[1]][1] * r); c.stroke(); }); c.fillStyle = "#ffcf6b"; P.forEach((p) => { c.beginPath(); c.arc(p[0] * r, p[1] * r, r * 0.11, 0, TAU); c.fill(); }); }
+        c.restore();
+      }
+      const RUNG_ID = ["hill", "town", "earth", "moon", "sun", "solar", "stars", "galaxy", "universe"];
+      const LADDER = CFG.levels.filter((l) => !l.cut); // one rung per level; a level id picks its emblem
+      function drawLadder(c, cam) {
+        const n = LADDER.length, y = 1148, x0 = 52, span = 616, dx = n > 1 ? span / (n - 1) : span, cur = cam.repr ? 0 : cam.u;
+        c.save(); c.strokeStyle = "rgba(247,236,212,0.35)"; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.moveTo(x0 - 14, y); c.lineTo(x0 + span + 14, y); c.stroke();
+        c.strokeStyle = PAL.gold; c.lineWidth = 4; c.beginPath(); c.moveTo(x0 - 14, y); c.lineTo(x0 + dx * clamp(cur, 0, n - 1), y); c.stroke();
+        for (let i = 0; i < n; i++) {
+          const near = clamp(1 - Math.abs(cur - i), 0, 1), x = x0 + i * dx, r = 25 + 6 * near, passed = i < cur ? 1 : 0;
+          c.globalAlpha = 0.5 + 0.5 * Math.max(near, passed);
+          c.fillStyle = "rgba(6,12,28,0.8)"; c.beginPath(); c.arc(x, y, r + 4, 0, TAU); c.fill();
+          rung(c, RUNGS[Math.max(0, RUNG_ID.indexOf(LADDER[i].id))], x, y, r);
+          c.lineWidth = 3 + 1.5 * near; c.strokeStyle = near > 0.5 ? PAL.gold : "rgba(247,236,212,0.6)"; c.beginPath(); c.arc(x, y, r + 2, 0, TAU); c.stroke();
+        }
+        c.restore();
+      }
+
+      // ------------------------------------------------------------------ captions: numbers and units in gold
+      const groups = vfrey.captions("#captions", { style: "plain", font: '"Google Sans Flex", "Baloo 2", sans-serif', size: 74, color: "#ffffff", maxWords: 4, maxChars: 20, align: "center" });
+      (groups || []).forEach((grp, i) => grp.words.forEach((w, k) => { const span = document.getElementById("vf1-w-" + i + "-" + k); if (!span || !w) return; const clean = String(w.text).replace(/[^\w.,\-]/g, ""); if (KEYRE.some((re) => re.test(clean))) span.setAttribute("data-k", "1"); }));
+
+      // ------------------------------------------------------------------ the rig: locked at 1 (the scale change is drawn, not a camera move)
+      const rig = vfMotion.rig({ world: "#world" });
+      rig.shot(0, { x: 0, y: 0, zoom: 1, dur: 0 });
+      CAM.shots.slice(1).forEach((s) => rig.cut(s.t0, { x: 0, y: 0, zoom: 1.0, name: "s" + s.i }));
+      rig.fill(0, END, { rate: 0 }).mount();
+
+      vfrey.onFrame((t) => {
+        const cam = CAM.at(t); cam.t = t;
+        if (ctx.reset) ctx.reset(); ctx.setTransform(K, 0, 0, K, 0, 0); // a frame never inherits state (alpha, dash, clip) from the one drawn before it
+        let cm; try { cm = drawWorld(ctx, cam); } catch (e) { document.title = "ERR " + t.toFixed(2) + " " + e.message + " " + (e.stack || "").split("\n")[1]; document.getElementById("dim").textContent = document.title; document.getElementById("dim").style.opacity = 1; return; }
+        drawLadder(ctx, cam); drawRuler(ctx, cam.L, cam); drawBar(ctx, cm.ppm); drawDim(ctx, cam, cm); drawMemory(ctx, cam, cm); drawPin(ctx, cam);
+        vctx.setTransform(1, 0, 0, 1, 0, 0); vctx.drawImage(ocv, 0, 0);
+      });
+    </script>
+  </body>
+</html>

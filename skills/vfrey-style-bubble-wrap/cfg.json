@@ -1,0 +1,46 @@
+{
+ "plan": [
+  "waves",
+  "spiral",
+  "spiral",
+  "number"
+ ],
+ "number": "64",
+ "popWord": "POP!",
+ "combo": true,
+ "chips": [
+  {
+   "line": 3,
+   "word": "^sixty-four[.,]?$",
+   "text": "64 chessboard squares",
+   "y": 0.585
+  }
+ ],
+ "cams": {
+  "waves": {
+   "x": 0.5,
+   "y": 0.6,
+   "az": 0,
+   "el": 56,
+   "d": 26,
+   "fov": 30
+  },
+  "spiral": {
+   "x": 0.5,
+   "y": 0.8,
+   "az": 0,
+   "el": 60,
+   "d": 44,
+   "fov": 30,
+   "shift": 0.1
+  },
+  "number": {
+   "x": -0.5,
+   "y": -0.5,
+   "az": 0,
+   "el": 90,
+   "d": 56,
+   "fov": 30
+  }
+ }
+}

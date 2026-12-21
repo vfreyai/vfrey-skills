@@ -2,107 +2,187 @@
   "source": "vfreyai/vfrey-skills",
   "skills": {
     "vfrey": {
-      "hash": "8c63aaf8d2cd9a08",
+      "hash": "cbd52635ab541bd0",
       "files": 32
     },
     "vfrey-motion": {
-      "hash": "f799f6607a8d9616",
+      "hash": "c8abbb5174907ca9",
       "files": 9
     },
     "vfrey-physics": {
-      "hash": "421f6a985a84a8ef",
+      "hash": "d422f4bee1a254c8",
       "files": 2
     },
+    "vfrey-style-amphora": {
+      "hash": "d5bb47ae0a8835b7",
+      "files": 19
+    },
+    "vfrey-style-block-fable": {
+      "hash": "cd798910fe3b2871",
+      "files": 26
+    },
     "vfrey-style-blueprint": {
-      "hash": "4f7b69c61f5ecfc5",
+      "hash": "04e2c240f95e2fb4",
       "files": 10
     },
+    "vfrey-style-bubble-wrap": {
+      "hash": "6377cddd10452818",
+      "files": 20
+    },
+    "vfrey-style-canopy-scan": {
+      "hash": "c29b59ad25877d4c",
+      "files": 17
+    },
+    "vfrey-style-carved-tide": {
+      "hash": "a400732f359184ee",
+      "files": 18
+    },
+    "vfrey-style-cave-wall": {
+      "hash": "5e894168c6a9bfaa",
+      "files": 20
+    },
+    "vfrey-style-cold-case": {
+      "hash": "5a6034cf99552f10",
+      "files": 15
+    },
     "vfrey-style-comic-halftone": {
-      "hash": "4ed49be78d1536e8",
+      "hash": "60f26dd4962ebdc9",
       "files": 12
     },
     "vfrey-style-data-story": {
-      "hash": "8f77c6f0ac83bf25",
+      "hash": "4bbfbb1ff674ead4",
       "files": 13
     },
     "vfrey-style-flat-2d": {
-      "hash": "e03d3be6409cbbaa",
+      "hash": "63a7e55b3772a18f",
       "files": 11
+    },
+    "vfrey-style-foil-pull": {
+      "hash": "30a336216cb9c84e",
+      "files": 16
     },
     "vfrey-style-footage-split": {
-      "hash": "76c3fbaff5dfd022",
+      "hash": "e9c155aad969d35e",
       "files": 11
     },
+    "vfrey-style-found-tape": {
+      "hash": "3c3efc1e5ed8ad15",
+      "files": 23
+    },
+    "vfrey-style-glass-fruit": {
+      "hash": "20341b9e79304f1a",
+      "files": 16
+    },
+    "vfrey-style-gravity-well": {
+      "hash": "2de1c36f68dffc37",
+      "files": 17
+    },
+    "vfrey-style-ink-scroll": {
+      "hash": "c12a68b2e5d71414",
+      "files": 13
+    },
     "vfrey-style-isometric": {
-      "hash": "2682e7ede2a7b374",
+      "hash": "b417e99f6a78878d",
       "files": 11
     },
     "vfrey-style-kinetic-type": {
-      "hash": "f70a31ae771afae1",
+      "hash": "8c2cb1c0cab05d6e",
       "files": 13
     },
+    "vfrey-style-late-hours": {
+      "hash": "747cb1389382b04a",
+      "files": 12
+    },
     "vfrey-style-low-poly": {
-      "hash": "4bca15e70edba3e9",
+      "hash": "cabd64c729aa0d95",
       "files": 12
     },
     "vfrey-style-map-documentary": {
-      "hash": "677ac7286ccc730b",
+      "hash": "79d214461e6274b4",
       "files": 12
     },
     "vfrey-style-neon-synthwave": {
-      "hash": "10bba55401aad8f3",
+      "hash": "8142f8dece6bb4cf",
       "files": 12
     },
     "vfrey-style-noir": {
-      "hash": "ed831314e370aa53",
+      "hash": "9567dfeb7cb890aa",
       "files": 11
     },
     "vfrey-style-one-line": {
-      "hash": "dfebed8499f8eb66",
+      "hash": "88129c668c98791e",
       "files": 11
     },
     "vfrey-style-paper-cutout": {
-      "hash": "2ed9563e70d8f7f7",
+      "hash": "812d6040e32fda92",
       "files": 12
     },
     "vfrey-style-parallax-25d": {
-      "hash": "795991eaf87b8438",
+      "hash": "9784e77c3ab22cc6",
       "files": 12
     },
+    "vfrey-style-parchment-war": {
+      "hash": "dd8eb76a35336041",
+      "files": 17
+    },
     "vfrey-style-pixel-art": {
-      "hash": "c2b3dd3e7d9c88e0",
+      "hash": "5b316efd0571168b",
       "files": 11
     },
     "vfrey-style-post-comments": {
-      "hash": "447f1389a5d49aa5",
+      "hash": "307e4103c0f1b310",
       "files": 11
     },
+    "vfrey-style-prism-scales": {
+      "hash": "2d6957fef912cc5d",
+      "files": 16
+    },
     "vfrey-style-real-3d": {
-      "hash": "e5922f2215dcf9f8",
+      "hash": "26722fc1b0f4bbcb",
       "files": 14
     },
+    "vfrey-style-sand-strata": {
+      "hash": "9363b2b818512f5b",
+      "files": 16
+    },
+    "vfrey-style-scale-ladder": {
+      "hash": "bea65de5b62b93b4",
+      "files": 20
+    },
     "vfrey-style-screen-demo": {
-      "hash": "5e65b1e6abd0524b",
+      "hash": "df5788e3fad8c377",
       "files": 11
     },
     "vfrey-style-soft-gradient": {
-      "hash": "b51c1142e67d9282",
+      "hash": "6f8af31200289050",
       "files": 10
     },
     "vfrey-style-storybook": {
-      "hash": "2e38f2464cfce0f4",
+      "hash": "0b0871a3f5a6afc3",
       "files": 11
+    },
+    "vfrey-style-sunlit-deep": {
+      "hash": "154775883c9bb75a",
+      "files": 16
     },
     "vfrey-style-terminal": {
-      "hash": "c1ee5ca667a792ed",
+      "hash": "1911c221ee6d2059",
       "files": 11
     },
+    "vfrey-style-text-story": {
+      "hash": "93009641e8b945d2",
+      "files": 15
+    },
+    "vfrey-style-velvet-deck": {
+      "hash": "c0d3f6f455a49fb7",
+      "files": 21
+    },
     "vfrey-style-vintage-newspaper": {
-      "hash": "8aac678b86656617",
+      "hash": "645e47da917a2f05",
       "files": 11
     },
     "vfrey-style-whiteboard-sketch": {
-      "hash": "8641b17861177ac8",
+      "hash": "ca1d92ee7bb9f7d9",
       "files": 12
     }
   }

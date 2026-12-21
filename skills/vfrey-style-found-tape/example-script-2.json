@@ -1,0 +1,26 @@
+{
+ "title": "The attic window rule",
+ "hook": "Never open the Hollis attic window.",
+ "lines": [
+  "Never open the Hollis attic window.",
+  "On this tape, it opens.",
+  "A bulletin cut in: lock up.",
+  "Someone is in the doorway."
+ ],
+ "hashtags": [
+  "#analoghorror"
+ ],
+ "lineGap": 0.3,
+ "voice": "kokoro:bm_george",
+ "voiceSpeed": 1.0,
+ "credit": "Original fiction: the Hollis house is invented.",
+ "captions": {
+  "position": "bottom"
+ },
+ "music": {
+  "file": "music/proof-bed.wav",
+  "source": "generated:make-bed.py (vfrey found-tape style)",
+  "volume": -15,
+  "duck": false
+ }
+}

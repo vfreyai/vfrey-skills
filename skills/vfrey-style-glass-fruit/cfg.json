@@ -1,0 +1,5 @@
+{ "fruits": ["lemon", "strawberry", "kiwi", "orange", "grapefruit"],
+  "cycles": [["lemon","halve"],["strawberry","halve"],["kiwi","triple"],["orange","dome"],["grapefruit","dome"],["lemon","slices"]],
+  "chips": [{ "line": 1, "word": "1,700", "text": "1,700 C" }, { "line": 2, "word": "two", "text": "2/3 speed" }],
+  "voice": "kokoro:af_heart", "lineGap": 0.8, "caption": { "size": 92, "font": "Baloo 2", "plate": "#FFF3DE", "text": "#2A1A10", "highlight": "#B4570F" },
+  "music": { "file": "music/gf-bed.wav", "volume": -15, "duck": false } }

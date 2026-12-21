@@ -1,0 +1,26 @@
+{
+ "title": "The wall that runs",
+ "hook": "This wall in France is 36,000 years old, and its animals seem to move.",
+ "lines": [
+  "This wall in France is 36,000 years old, and its animals seem to move.",
+  "In Chauvet Cave, artists drew horses and lions in charcoal, and left red hands.",
+  "One bison has eight legs: two drawings of it, in two stances.",
+  "Researchers think a moving torch may have made it run.",
+  "Later visitors left more than 250 charcoal marks from torches.",
+  "Then rockfalls sealed the entrance for more than 20,000 years.",
+  "In December 1994, three cavers followed a breeze into the dark.",
+  "In her headlamp, Éliette Brunel saw a red mammoth, and cried: They were here!"
+ ],
+ "hashtags": [
+  "#chauvet",
+  "#cavepaintings",
+  "#prehistory"
+ ],
+ "lineGap": 0.5,
+ "voice": "kokoro:bm_george",
+ "voiceSpeed": 1.12,
+ "credit": "Sources: French Ministry of Culture, Chauvet-Pont d'Arc cave site; Quiles et al. 2016; Sadier et al. 2012; Azéma and Rivère 2012.",
+ "captions": {
+  "position": "bottom"
+ }
+}

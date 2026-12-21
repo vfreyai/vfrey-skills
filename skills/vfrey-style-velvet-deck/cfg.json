@@ -1,0 +1,25 @@
+{
+  "cams": {
+    "wide": { "az": 8, "el": 56, "dist": 66, "tgt": [0, 0, 3.5], "fov": 38, "seat": 0.36, "fill": 0.58 },
+    "top":  { "az": -4, "el": 74, "dist": 50, "tgt": [0, 0, 2.5], "fov": 36, "seat": 0.36, "fill": 0.60 },
+    "edge": { "az": -26, "el": 17, "dist": 40, "tgt": [-1.5, 0.4, 6.5], "fov": 32, "seat": 0.36, "fill": 0.60 },
+    "side": { "az": 38, "el": 28, "dist": 52, "tgt": [-5, 3.5, 0], "fov": 38, "seat": 0.36, "fill": 0.60 },
+    "low":  { "az": -16, "el": 20, "dist": 46, "tgt": [0.5, 0.3, 6.0], "fov": 36, "seat": 0.36, "fill": 0.60 },
+    "final": { "az": 0, "el": 72, "dist": 60, "tgt": [0, 0, 9.4], "fov": 38, "seat": 0.36, "fill": 0.58 }
+  },
+  "shots": [
+    { "cam": "wide", "slot": 1, "card": "game" },
+    { "cam": "top", "slot": 0, "card": "italy" },
+    { "cam": "edge", "slot": 1, "card": "milan" },
+    { "cam": "side", "slot": 2, "card": "y1781" },
+    { "cam": "top", "slot": 1, "card": "noev", "az": 14 },
+    { "cam": "low", "slot": 2, "card": "y1909" },
+    { "cam": "final", "faces": ["italy", "milan", "y1909"] }
+  ],
+  "tag": [
+    { "text": "A game first.", "size": 168, "y": 290, "color": "#1A1414" },
+    { "text": "Fortune telling", "size": 128, "y": 500, "color": "#B8202A" },
+    { "text": "came later.", "size": 128, "y": 660, "color": "#B8202A" }
+  ],
+  "dips": [3.4, 9.6, 16.8, 24.7, 31.5, 36.4]
+}

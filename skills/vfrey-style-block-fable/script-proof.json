@@ -1,0 +1,21 @@
+{
+ "title": "Honey does not spoil",
+ "hook": "Honey is sold by the jar.",
+ "lines": [
+  "Honey is sold by the jar.",
+  "Bacteria cannot live in it.",
+  "Tomb jars were 3,000 years old.",
+  "It never goes off."
+ ],
+ "hashtags": [
+  "#honey",
+  "#fable"
+ ],
+ "lineGap": 0.2,
+ "voice": "kokoro:bm_fable",
+ "voiceSpeed": 1.1,
+ "credit": "Proof clip on a placeholder fact: honey's low water content stops bacteria; honey jars were reported from Egyptian tombs.",
+ "captions": {
+  "position": "bottom"
+ }
+}

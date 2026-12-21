@@ -1,0 +1,220 @@
+<!doctype html>
+<!-- vfrey style rules: change the hero picture on every script line and finish before the line ends (no hold past 3 s); the only numeral on a frame is the one that line says (no count-up through other values); frame 0 already shows a whole word and a picture of the first noun (nothing still entering). -->
+<!-- STARTER: edit only the CFG block (nodes, seals, tags, keys, title, ribbon, shots) and write one script line per shot. Parchment War: an old map sheet, a red wax seal that stamps each year, two toy-like chibi sides and a dashed march route.
+     One staged shot per script line (pw-scenes.js); the map is drawn east-up like a medieval mappa mundi (pw-base.js); the toys are in pw-art.js. -->
+<!-- vfrey-demo (vfrey-style-parchment-war): the example film's own words and numbers. Replace every one with words and figures from your script, or remove it, before you render: vfrey rejects a video that still shows one and lists them all.
+     ["MARATHON", "ATHENS", "QUICK HISTORY", "THE ROAD EAST", "BCE", "ERR"] -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+    <script src="vfrey/gsap.min.js"></script>
+    <script src="vfrey/vfrey.js"></script>
+    <script src="vfrey/motion.js"></script>
+    <script src="land.js"></script>
+    <script src="pw-base.js"></script>
+    <script src="pw-art.js"></script>
+    <script src="pw-scenes.js"></script>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #3a2a18; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #3a2a18; color: #2b1d14; font-family: "Playfair Display", Georgia, serif; font-variant-numeric: lining-nums; }
+      #cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+      #world { position: absolute; inset: 0; pointer-events: none; }
+      #hud { position: absolute; left: 0; top: 0; width: 720px; height: 1280px; transform-origin: 0 0; pointer-events: none; }
+      .tag { position: absolute; left: 0; top: 0; white-space: nowrap; font-style: italic; font-weight: 700; font-size: 38px; line-height: 1; letter-spacing: 0.01em; color: #2b1d14; background: #f4eedf; padding: 8px 18px 10px; border: 2.5px solid #6b4a2a; border-radius: 6px; box-shadow: 0 5px 0 rgba(60,38,16,0.35), 0 10px 18px rgba(48,28,10,0.3); opacity: 0; will-change: transform; }
+      .tag::before { content: ""; position: absolute; left: 50%; top: -9px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #b3262e; border: 2px solid #6b1118; box-shadow: inset -2px -2px 0 rgba(0,0,0,0.25); }
+      #seal { position: absolute; left: 0; top: 0; width: 200px; height: 200px; margin: -100px 0 0 -100px; }
+      #seal canvas { position: absolute; left: 0; top: 0; width: 200px; height: 200px; }
+      #seal .yr { position: absolute; left: 0; right: 0; top: 52px; text-align: center; font-weight: 900; font-size: 68px; line-height: 1; color: #f6dcc0; text-shadow: 2px 3px 0 rgba(70,6,14,0.75), -1px -1px 0 rgba(255,190,170,0.45); letter-spacing: 0.01em; }
+      #seal .era { position: absolute; left: 0; right: 0; top: 118px; text-align: center; font-weight: 800; font-size: 34px; line-height: 1; color: #f6dcc0; text-shadow: 2px 3px 0 rgba(70,6,14,0.75), -1px -1px 0 rgba(255,190,170,0.45); letter-spacing: 0.22em; padding-left: 0.22em; }
+      #title { position: absolute; left: 22px; top: 140px; width: 462px; height: 168px; opacity: 0; will-change: transform, opacity; }
+      #title .box { position: absolute; inset: 0; background: #f3ecdd; border: 3px solid #c28a2b; border-radius: 6px; box-shadow: 0 8px 0 rgba(60,38,16,0.3), 0 16px 26px rgba(48,28,10,0.35); }
+      #title .rv { position: absolute; width: 14px; height: 14px; background: #d4a23c; transform: rotate(45deg); border: 2px solid #8a5a14; }
+      #title .pill { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); background: #3a2a1c; color: #f3ecdd; font-weight: 800; font-size: 34px; letter-spacing: 0.16em; padding: 6px 26px 6px 30px; border-radius: 30px; border: 2px solid #c28a2b; white-space: nowrap; }
+      #title .l1 { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-weight: 900; font-size: 52px; line-height: 1.05; color: #2b1d14; white-space: nowrap; }
+      #title .l1 b { color: #b3262e; }
+      #title .l2 { position: absolute; left: 0; right: 0; top: 112px; text-align: center; font-style: italic; font-weight: 700; font-size: 40px; line-height: 1.1; color: #5a3a22; white-space: nowrap; clip-path: inset(0 100% 0 0); }
+      #title .l2 u { color: #b3262e; text-decoration: none; background: linear-gradient(#b3262e, #b3262e) 0 100% / 100% 4px no-repeat; padding-bottom: 3px; }
+      #ribbon { position: absolute; left: 60px; top: 150px; width: 600px; height: 92px; opacity: 0; will-change: transform, opacity; }
+      #ribbon .band { position: absolute; left: 36px; right: 36px; top: 0; bottom: 0; background: #a51e2a; border-top: 3px solid #6e0f18; border-bottom: 3px solid #6e0f18; display: flex; align-items: center; justify-content: center; }
+      #ribbon .band::after { content: ""; position: absolute; left: 10px; right: 10px; top: 9px; bottom: 9px; border: 2px dashed #f2c46b; opacity: 0.8; }
+      #ribbon .band span { position: relative; font-weight: 800; font-size: 46px; color: #f3ecdd; letter-spacing: 0.04em; white-space: nowrap; text-shadow: 0 2px 0 rgba(60,6,12,0.6); }
+      #ribbon .tail { position: absolute; top: 14px; width: 60px; height: 78px; background: #8a1722; }
+      #ribbon .tail.l { left: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 26px 50%); }
+      #ribbon .tail.r { right: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 50%, 100% 100%, 0 100%); }
+      #capplate { position: absolute; background: rgba(43, 29, 20, 0.9); border: 3px solid #c28a2b; border-radius: 12px; box-shadow: 0 8px 0 rgba(48,28,10,0.35), 0 14px 24px rgba(48,28,10,0.4); }
+      #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+      #captions .vf-w { font-variant-numeric: lining-nums; padding: 0 5px; font-weight: 800; letter-spacing: 0.005em; color: #e6dcc4; text-shadow: 0 2px 0 rgba(20,10,4,0.6); }
+      #captions .vf-w[data-k] { color: #f2c46b; }
+      #captions .vf-w.on { color: #ffffff; }
+      #captions .vf-w.on[data-k] { color: #ffd77f; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0">
+      <canvas id="cv"></canvas>
+      <div id="world"><div class="layer" data-depth="1" style="position:absolute;inset:0"></div></div>
+      <div id="hud" data-vfrey-style-element>
+        <div id="title"><div class="box"></div><div class="rv" style="left:-8px;top:-8px"></div><div class="rv" style="right:-8px;top:-8px"></div><div class="rv" style="left:-8px;bottom:-8px"></div><div class="rv" style="right:-8px;bottom:-8px"></div><div class="pill"></div><div class="l1"></div><div class="l2"></div></div>
+        <div id="ribbon"><div class="tail l"></div><div class="tail r"></div><div class="band"><span></span></div></div>
+        <div id="seal"></div>
+      </div>
+      <div id="capplate"></div>
+      <div id="captions"></div>
+    </div>
+    <script>
+      /*PW_CFG*/
+      const CFG = {
+        // the march route: lon/lat and when the pen reaches it as [script line index, fraction of that line]
+        nodes: [
+          { ll: [23.73, 37.98], at: [0, 0.0] }, { ll: [23.78, 38.02], at: [1, 0.2] }, { ll: [23.95, 38.15], at: [1, 1.0] }, { ll: [24.0, 38.18], at: [2, 0.6] }
+        ],
+        // wax seals: { shot, year } or { shot, g: "ship|tower|sword|gate|crown|east" }; at = seconds into the shot; w = [regexp source, line] to land on a spoken word
+        seals: [
+          { shot: 0, year: "490", at: 0.0 }, { shot: 1, g: "east", at: 0.05 }, { shot: 2, g: "sword", at: 0.05 }, { shot: 3, g: "ship", at: 0.05 }
+        ],
+        // paper tags pinned to a place: shot, text, ll (or pen:true), dx, dy, rot, from/to (seconds into the shot)
+        tags: [
+          { shot: 0, text: "MARATHON", ll: [23.96, 38.15], dx: 0, dy: 40, rot: -2.2, from: 0.5, to: 99 },
+          { shot: 1, text: "ATHENS", ll: [23.73, 37.98], dx: 0, dy: 40, rot: 2.0, from: 0.2, to: 99 },
+          { shot: 2, text: "MARATHON", ll: [23.96, 38.15], dx: 0, dy: -300, rot: -2.2, from: 0.2, to: 99 }
+        ],
+        keys: ["athens", "athenians", "persia", "persians", "marathon", "bce"],   // caption words shown in gold (digits always are)
+        title: { pill: "QUICK HISTORY", l1: "Marathon, <b>490</b>", l2: "a <u>fleet</u> lands" },   // hook box on shot 0, null for none
+        ribbon: null,                                                                   // { text: "THE ROAD EAST" } on the last shot, or null
+        // one shot per script line: kind hook | march | clash | place; cam keys [{t, lon, lat, P}] (P = design px per degree of latitude, 30 to 600)
+        shots: [
+          { kind: "hook", cam: [{ t: 0, lon: 24.0, lat: 38.1, P: 420 }, { t: 6, lon: 24.02, lat: 38.1, P: 445 }], terr: { per: 0 }, rival: [24.2, 38.35], shockAt: 1.2 },
+          { kind: "march", cam: [{ t: 0, lon: 23.85, lat: 38.0, P: 520 }, { t: 4, lon: 23.95, lat: 38.1, P: 540 }] },
+          { kind: "clash", cam: [{ t: 0, lon: 24.02, lat: 38.16, P: 480 }, { t: 4, lon: 24.04, lat: 38.16, P: 500 }], at: [24.0, 38.16], hitAt: 1.3 },
+          { kind: "place", cam: [{ t: 0, lon: 24.05, lat: 38.12, P: 460 }, { t: 4, lon: 24.07, lat: 38.12, P: 480 }], at: [24.1, 38.15], prop: "tent", fire: true }
+        ]
+      };
+      /*END*/
+      const T = vfrey.timing, W = vfrey.frame.width, H = vfrey.frame.height, END = T.durationSec, K = W / 720;
+      const PWx = window.PW, A = window.PWA, S = window.PWS, TAU = PWx.TAU, clamp = PWx.clamp, smooth = PWx.smooth, out4 = PWx.out4, sine = PWx.sine;
+      S.setNodes(CFG.nodes); S.setupRoute(T); CFG.shots.forEach((s, i) => { S.SH[i] = S.shot(s); });
+      const cv = document.getElementById("cv"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
+      const hud = document.getElementById("hud"); hud.style.transform = "scale(" + K + ")";
+
+      // ---------------------------------------------------------------- shot times: a cut on each line's start (a hair early, so the picture lands with the claim)
+      const NL = T.lines.length, ST = [];
+      for (let i = 0; i < NL; i++) ST.push(i === 0 ? 0 : Math.max(T.lines[i].start - 0.12, ST[i - 1] + 1.0));
+      const shotOf = (t) => { let k = 0; for (let i = 0; i < NL; i++) if (t >= ST[i]) k = i; return k; };
+      const wordAt = (re, line) => { const ws = (T.words || []).filter((w) => w.start >= T.lines[line].start - 0.05 && w.start <= T.lines[line].end + 0.05); const w = ws.find((x) => re.test(String(x.text))); return w ? w.start : null; };
+      const rel = (re, line, i, dflt) => { const w = wordAt(re, line); return (w == null ? dflt : w) - ST[i]; };
+      const X = {};
+
+      // ---------------------------------------------------------------- the wax seal: one disc drawn once per kind, stamped with a slam
+      function waxCanvas(glyph) {
+        const cvs = document.createElement("canvas"); cvs.width = Math.round(200 * K); cvs.height = Math.round(200 * K); const c = cvs.getContext("2d"); c.scale(K, K); c.translate(100, 98);
+        const r = PWx.rng(glyph.length * 7 + 3), n = PWx.noiser(31); const R = 84;
+        const pts = []; for (let i = 0; i < 72; i++) { const a = i * TAU / 72, rr = R * (1 + 0.05 * (n(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + 5) - 0.5) * 2 + 0.018 * Math.sin(a * 11)); pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+        c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath();
+        const gr = c.createRadialGradient(-28, -32, 8, 0, 0, 100); gr.addColorStop(0, "#d9444c"); gr.addColorStop(0.5, "#a51e2a"); gr.addColorStop(1, "#6a0e18");
+        c.shadowColor = "rgba(40,6,10,0.55)"; c.shadowBlur = 10; c.shadowOffsetY = 6; c.fillStyle = gr; c.fill(); c.shadowColor = "transparent";
+        // melted drips
+        [[-44, 74, 11, 20], [18, 80, 9, 14], [58, 56, 10, 17]].forEach((d) => { c.beginPath(); c.moveTo(d[0] - d[2], d[1] - 8); c.quadraticCurveTo(d[0] - d[2], d[1] + d[3], d[0], d[1] + d[3]); c.quadraticCurveTo(d[0] + d[2], d[1] + d[3], d[0] + d[2], d[1] - 8); c.closePath(); c.fillStyle = "#8c1722"; c.fill(); });
+        c.strokeStyle = "rgba(60,6,12,0.7)"; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 66, 0, TAU); c.stroke();
+        c.strokeStyle = "rgba(255,170,160,0.4)"; c.lineWidth = 2; c.beginPath(); c.arc(1.5, 1.5, 68, 0, TAU); c.stroke();
+        if (glyph !== "year") drawGlyph(c, glyph);
+        return cvs;
+      }
+      function drawGlyph(c, g) { // embossed pictures: a light pass, then a dark pass
+        const pass = (dx, dy, col) => { c.save(); c.translate(dx, dy); c.fillStyle = col; c.strokeStyle = col; c.lineWidth = 6; c.lineJoin = "round"; c.lineCap = "round";
+          if (g === "ship") { c.beginPath(); c.moveTo(-44, 10); c.quadraticCurveTo(-30, 34, 0, 34); c.quadraticCurveTo(30, 34, 46, 6); c.lineTo(-44, 10); c.fill(); c.beginPath(); c.moveTo(0, 8); c.lineTo(0, -44); c.stroke(); c.beginPath(); c.moveTo(4, -42); c.quadraticCurveTo(34, -22, 30, 4); c.lineTo(4, 4); c.closePath(); c.fill(); }
+          if (g === "tower") { c.beginPath(); c.rect(-26, -20, 52, 62); c.fill(); for (let i = 0; i < 3; i++) c.fillRect(-26 + i * 21, -40, 10, 22); c.globalCompositeOperation = "destination-out"; c.fillRect(-8, 14, 16, 28); }
+          if (g === "sword") { c.save(); c.rotate(-0.7); c.beginPath(); c.moveTo(-6, -52); c.lineTo(6, -52); c.lineTo(6, 20); c.lineTo(-6, 20); c.closePath(); c.fill(); c.fillRect(-22, 20, 44, 8); c.fillRect(-4, 28, 8, 20); c.restore(); }
+          if (g === "crown") { c.beginPath(); c.moveTo(-40, 28); c.lineTo(-44, -22); c.lineTo(-20, 0); c.lineTo(0, -34); c.lineTo(20, 0); c.lineTo(44, -22); c.lineTo(40, 28); c.closePath(); c.fill(); }
+          if (g === "gate") { c.beginPath(); c.moveTo(-38, 40); c.lineTo(-38, -10); c.quadraticCurveTo(0, -60, 38, -10); c.lineTo(38, 40); c.lineTo(20, 40); c.lineTo(20, -2); c.quadraticCurveTo(0, -30, -20, -2); c.lineTo(-20, 40); c.closePath(); c.fill(); }
+          if (g === "east") { c.beginPath(); c.moveTo(-40, 4); c.lineTo(20, 4); c.stroke(); c.beginPath(); c.moveTo(14, -26); c.lineTo(46, 4); c.lineTo(14, 34); c.closePath(); c.fill(); c.beginPath(); c.arc(-30, -24, 11, 0, TAU); c.fill(); }
+          c.restore(); };
+        pass(-1.6, -1.6, "rgba(255,196,180,0.55)"); pass(1.8, 2.2, "rgba(60,5,10,0.65)"); pass(0, 0, "#f1d3b8");
+      }
+      // seals by shot: kind, year text or glyph, time in (seconds since shot start), time out
+      const SEALS = CFG.seals.map((s) => Object.assign({}, s, s.w ? { w: [new RegExp(s.w[0], 'i'), s.w[1]] } : {}));
+      const sealEl = document.getElementById("seal"); const sealParts = [];
+      SEALS.forEach((s, i) => {
+        const wrap = document.createElement("div"); wrap.style.cssText = "position:absolute;left:0;top:0;width:200px;height:200px;opacity:0;will-change:transform,opacity"; wrap.appendChild(waxCanvas(s.year ? "year" : s.g));
+        if (s.year) { const yr = document.createElement("div"); yr.className = "yr"; yr.textContent = s.year; const era = document.createElement("div"); era.className = "era"; era.textContent = "BCE"; wrap.appendChild(yr); wrap.appendChild(era); }
+        sealEl.appendChild(wrap); s.el = wrap; s.t0 = s.w ? (wordAt(s.w[0], s.w[1]) || (ST[s.shot] + 3)) - 0.1 : ST[s.shot] + s.at; s.t1 = 0;
+      });
+      SEALS.forEach((s, i) => { s.t1 = SEALS[i + 1] ? SEALS[i + 1].t0 - 0.02 : ST[NL - 1] + 0.05; });
+      function sealFrame(t) {
+        SEALS.forEach((s) => {
+          const q = t - s.t0; let op = 0, sc = 1, rot = -8, ty = 0;
+          if (q >= -0.12 && t < s.t1 + 0.2) {
+            const a = clamp((q + (s.at === 0 ? 0.12 : 0)) / 0.3, 0, 1), e = out4(a), bounce = a >= 1 ? Math.exp(-(q - 0.3) * 9) * Math.sin((q - 0.3) * 26) * 0.045 : 0;
+            sc = 1.7 - 0.7 * e + bounce; rot = -26 + 18 * e; op = 0.35 + 0.65 * e;
+            if (s.at === 0 && q < 0.0) { sc = 1.45; op = 0.8; rot = -22; }
+            const out = clamp((t - s.t1) / 0.1, 0, 1); if (out > 0) { op *= 1 - out; sc *= 1 + 0.12 * out; ty = -14 * out; }
+          }
+          s.el.style.opacity = op; s.el.style.transform = "translate(0," + ty + "px) rotate(" + rot + "deg) scale(" + sc + ")";
+        });
+        sealEl.style.transform = "translate(612px,232px)";
+      }
+
+      // ---------------------------------------------------------------- place tags (paper tags pinned to the map), pooled DOM
+      const TAGS = CFG.tags;
+      const hudEl = document.getElementById("hud");
+      TAGS.forEach((g) => { const d = document.createElement("div"); d.className = "tag"; d.textContent = g.text; hudEl.appendChild(d); g.el = d; });
+      function tagsFrame(t, f, shot, p, pen) {
+        TAGS.forEach((g) => {
+          if (g.shot !== shot) { g.el.style.opacity = 0; return; }
+          const k = out4(clamp((p - g.from) / 0.32, 0, 1)) * (1 - smooth(p, g.to - 0.2, g.to));
+          if (k <= 0.001) { g.el.style.opacity = 0; return; }
+          const ap = g.pen ? f(pen[0], pen[1]) : f(g.ll[0], g.ll[1]); const w = g.el.offsetWidth || 200;
+          const x = ap[0] + g.dx - w / 2, y = ap[1] + g.dy + (1 - k) * -14;
+          g.el.style.opacity = k; g.el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) rotate(" + g.rot + "deg) scale(" + (0.92 + 0.08 * k) + ")";
+        });
+      }
+
+      // ---------------------------------------------------------------- title box (hook only) and the end ribbon
+      const titleEl = document.getElementById("title"); if (CFG.title) { titleEl.querySelector('.pill').textContent = CFG.title.pill; titleEl.querySelector('.l1').innerHTML = CFG.title.l1; titleEl.querySelector('.l2').innerHTML = CFG.title.l2; } if (CFG.ribbon) document.querySelector('#ribbon span').textContent = CFG.ribbon.text;
+      const l2 = titleEl.querySelector(".l2"), ribbon = document.getElementById("ribbon");
+      function titleFrame(t) {
+        if (!CFG.title) { titleEl.style.opacity = 0; return; }
+        const a = clamp((t - 0.35) / 0.3, 0, 1), out = clamp((t - (ST[1] - 0.25)) / 0.3, 0, 1);
+        const e = out4(a), sc = 0.9 + 0.1 * e - 0.06 * out;
+        titleEl.style.opacity = e * (1 - out); titleEl.style.transform = "translate(0," + (-22 * out) + "px) scale(" + sc + ")";
+        l2.style.clipPath = "inset(0 " + (100 - 100 * clamp((t - 0.8) / 1.0, 0, 1)) + "% 0 0)";
+      }
+      function ribbonFrame(t) {
+        if (!CFG.ribbon) { ribbon.style.opacity = 0; return; }
+        const a = clamp((t - (ST[NL - 1] + 1.3)) / 0.4, 0, 1), e = out4(a);
+        ribbon.style.opacity = e; ribbon.style.transform = "translate(0," + (-60 * (1 - e)) + "px) scaleX(" + (0.7 + 0.3 * e) + ")";
+      }
+
+      // ---------------------------------------------------------------- captions: a dark plate under the words, key words in gold
+      const KEYRE = [/^\d+$/, new RegExp('^(' + CFG.keys.join('|') + ')$', 'i')];
+      const cb = vfrey.captionBox; const plate = document.getElementById("capplate");
+      plate.style.left = "calc(var(--vf-safe-left) - 12px)"; plate.style.right = "calc(var(--vf-safe-right) - 12px)"; { const bot = cb.top + cb.height + 12; plate.style.top = (bot - 138 * K / 1.5) + "px"; plate.style.height = (138 * K / 1.5) + "px"; }
+      const groups = vfrey.captions("#captions", { style: "plain", font: '"Playfair Display", Georgia, serif', size: 72, color: "#ffffff", maxWords: 4, maxChars: 20, align: "center" });
+      (groups || []).forEach((grp, i) => grp.words.forEach((w, k) => { const span = document.getElementById("vf1-w-" + i + "-" + k); if (!span || !w) return; const clean = String(w.text).replace(/[^\w\-]/g, ""); if (KEYRE.some((re) => re.test(clean))) span.setAttribute("data-k", "1"); }));
+
+      // ---------------------------------------------------------------- the rig is locked: every shot is drawn, the rig only gives the checks one cut per line
+      const rig = vfMotion.rig({ world: "#world" });
+      rig.shot(0, { x: 0, y: 0, zoom: 1, dur: 0 });
+      ST.slice(1).forEach((s, i) => rig.cut(s, { x: 0, y: 0, zoom: 1.0, name: "s" + (i + 1) }));
+      rig.fill(0, END, { rate: 0 }).mount();
+
+      const CG = groups || [];
+      vfrey.onFrame((t) => {
+        const live = CG.some((g) => t >= g.start - 0.04 && t < g.end); plate.style.opacity = live ? 1 : 0;
+        const shot = shotOf(t), p = t - ST[shot], sh = window.PWS.SH[shot];
+        if (ctx.reset) ctx.reset(); ctx.setTransform(K, 0, 0, K, 0, 0);
+        const cam = sh.cam(p, X), f = PWx.mk(cam), fl = sh.flags(t, p, X);
+        try {
+          PWx.drawMap(ctx, f, { K: K, mac: fl.mac, per: fl.per, chan: fl.chan });
+          S.drawRoute(ctx, f, t);
+          sh.draw(ctx, f, t, p, X);
+          S.foreground(ctx, t, shot);
+          S.compass(ctx, t);
+          PWx.vignette(ctx, K);
+        } catch (e) { document.title = "ERR " + t.toFixed(2) + " " + e.message + " " + (e.stack || "").split("\n")[1]; ctx.fillStyle = "#fff"; ctx.font = "20px sans-serif"; ctx.fillText(document.title, 10, 40); }
+        const pen = S.penAt(t);
+        tagsFrame(t, f, shot, p, pen.ll); sealFrame(t); titleFrame(t); ribbonFrame(t);
+      });
+    </script>
+  </body>
+</html>

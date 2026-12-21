@@ -1,0 +1,32 @@
+{
+ "title": "The porch lamp rule",
+ "hook": "Rule one at the Marlow farm: the porch lamp never goes out.",
+ "lines": [
+  "Rule one at the Marlow farm: the porch lamp never goes out.",
+  "In 1996 it hung beside the front door, and it burned all night.",
+  "For nineteen winters, the family kept count.",
+  "Then, on this tape, the bulb burned out.",
+  "At 2:47, the attic window lit by itself.",
+  "A bulletin cut in: stay inside, and do not answer the door.",
+  "The lamp is lit again. Something is standing in the doorway.",
+  "Listen. . . . ."
+ ],
+ "hashtags": [
+  "#analoghorror",
+  "#foundfootage",
+  "#creepypasta"
+ ],
+ "lineGap": 0.6,
+ "voice": "kokoro:bm_george",
+ "voiceSpeed": 0.9,
+ "credit": "Original fiction: the Marlow farm and the tape are invented. Not a real bulletin.",
+ "captions": {
+  "position": "bottom"
+ },
+ "music": {
+  "file": "music/ft-bed.wav",
+  "source": "generated:make-bed.py (vfrey found-tape style)",
+  "volume": -15,
+  "duck": false
+ }
+}

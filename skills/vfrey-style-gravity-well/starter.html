@@ -1,0 +1,298 @@
+<!doctype html>
+<!-- vfrey style rules: change the hero picture on every script line and finish before the line ends (no hold past 3 s); the only numeral on a frame is the one that line says (no count-up through other values); frame 0 already shows a whole word and a picture of the first noun (nothing still entering). -->
+<!-- STARTER for vfrey-style-gravity-well. Placeholders to change: the CFG block (dial stages, keyed words) and nothing else is needed for a script of 4 to 8 lines.
+     Gravity Well: a hypothetical black hole told in one framing per spoken line. One WebGL2 shader traces every light ray through the
+     Schwarzschild field (lensed disc, stars and photon ring), sticker astronauts and debris sit on top, and one analog dial shows a clock slowing. -->
+<!-- vfrey-demo (vfrey-style-gravity-well): the example film's own words and numbers. Replace every one with words and figures from your script, or remove it, before you render: vfrey rejects a video that still shows one and lists them all.
+     [", gradientUnits:", ", stroke: INK,", "JetBrains Mono", ": big ? 5 : 2,", ", fill: INK, stroke: INK,", ", fill: CORAL, stroke: INK,", "YOU", "OUTSIDE"] -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+    <script src="vfrey/gsap.min.js"></script>
+    <script src="vfrey/vfrey.js"></script>
+    <script src="vfrey/motion.js"></script>
+    <script src="bh.js"></script>
+    <script src="astro.js"></script>
+    <script src="schedule.js"></script>
+    <script src="debris.js"></script>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #07050a; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #07050a; color: #f4ead8; }
+      #gl { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #world, .shot, .lay { position: absolute; inset: 0; }
+      .shot { visibility: hidden; }
+      .lay { width: 100%; height: 100%; overflow: visible; }
+      #hud { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+      #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+      #captions .vf-w { padding: 0 5px; font-weight: 800; letter-spacing: 0.01em; color: #d9ccb8; -webkit-text-stroke: 12px #1b100f; paint-order: stroke fill; text-shadow: 0 5px 0 #1b100f; }
+      #captions .vf-w[data-k] { color: #f0b660; }
+      #captions .vf-w.on { color: #ffffff; transform: translateY(-3px); }
+      #captions .vf-w.on[data-k] { color: #ffb43b; }
+      .lab { font-family: "Baloo 2", "Titan One", sans-serif; font-weight: 800; letter-spacing: 0.02em; }
+      .dig { font-family: "JetBrains Mono", monospace; font-weight: 500; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0">
+      <canvas id="gl"></canvas>
+      <div id="world"></div>
+      <svg id="hud" viewBox="0 0 720 1280"></svg>
+      <div id="captions"></div>
+    </div>
+    <script>
+      const tl = vfrey.timeline();
+      const T = vfrey.timing, W = vfrey.frame.width, H = vfrey.frame.height, END = T.durationSec;
+      const NS = "http://www.w3.org/2000/svg", TAU = Math.PI * 2;
+      // PLACEHOLDERS: the dial stages (which spoken word shows which number, and how much faster the OUTSIDE clock runs), the words shown in gold.
+      // Keep this one-line JSON in step with make-cues.js, which reads it from this file.
+      const CFG = /*GW_CFG*/{"stages":[{"line":1,"word":"^1$","text":"1 h","ratio":1},{"line":3,"word":"^2$","text":"2 h","ratio":2,"ramp":2},{"line":4,"word":"^10$","text":"10 h","ratio":10,"ramp":4},{"line":5,"word":"^100$","text":"100 h","ratio":100,"ramp":5}],"keys":["^hovered$","^outside\\.?$","^behind\\.?$","^2$","^10$","^100$","^light\\.?$","^everywhere\\.?$"]}/*END*/;
+      const SCH = GW_schedule.build(T, CFG);
+      const shotOf = {}; SCH.shots.forEach((s) => (shotOf[s.id] = s));
+      const tplShot = (tpl) => SCH.shots.find((s) => s.tpl === tpl);
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const lerp = (a, b, k) => a + (b - a) * k;
+      const sine = (p) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(p, 0, 1));
+      const out4 = (p) => 1 - Math.pow(1 - clamp(p, 0, 1), 4);
+      const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+      function el(parent, name, attrs) { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+      const INK = "#2a1a14", CREAM = "#f4ead8", CORAL = "#ef4d37";
+      const f1 = (v) => v.toFixed(1);
+
+      // ------------------------------------------------------------ the hole: one shader, driven per shot
+      const GL = BH.create(document.getElementById("gl"), W, H);
+      // centre (px), shadow radius (px), tilt, roll, disc edges (in rs), from -> to over the shot
+      const BHS = {
+        A: { c: [360, 540], R: [184, 204], inc: [0.2, 0.2], roll: [-0.1, -0.06], seed: 1 },
+        B: { c: [498, 610], R: [84, 96], inc: [0.15, 0.15], roll: [0.12, 0.1], seed: 3 },
+        C: { c: [300, 560], R: [140, 180], inc: [0.22, 0.22], roll: [-0.14, -0.1], seed: 5 },
+        D: { c: [200, 250], R: [112, 124], inc: [0.18, 0.18], roll: [0.0, 0.03], seed: 2 },
+        E: { c: [360, 510], R: [236, 276], inc: [0.25, 0.25], roll: [0.08, 0.05], seed: 4 },
+        F: { c: [360, 520], R: [292, 322], inc: [0.3, 0.3], roll: [-0.05, -0.03], seed: 6 },
+        G: { c: [360, 500], R: [338, 356], inc: [0.22, 0.2], roll: [0.0, 0.02], seed: 7 },
+        H: { c: [360, 470], R: [356, 190], inc: [0.2, 0.2], roll: [0.02, 0.0], seed: 1 },
+      };
+      function bhAt(t) {
+        const s = SCH.shotAt(t), d = BHS[s.tpl], p = clamp((t - s.t0) / Math.max(0.01, s.t1 - s.t0), 0, 1);
+        const e = s.tpl === "H" ? sine(clamp((t - s.t0 - 0.9) / (s.t1 - s.t0 - 0.9), 0, 1)) : sine(p);
+        return { id: s.id, tpl: s.tpl, cx: lerp(d.c[0], d.c[0], e), cy: d.c[1], R: lerp(d.R[0], d.R[1], e), inc: lerp(d.inc[0], d.inc[1], e), roll: lerp(d.roll[0], d.roll[1], e), seed: d.seed };
+      }
+
+      // ------------------------------------------------------------ the world: layers by depth, shots switched on their line
+      const world = document.getElementById("world");
+      const rig = vfMotion.rig({ world: "#world" });
+      function layer(parent, depth) { const s = el(null, "svg", { class: "lay", viewBox: "0 0 720 1280", "data-depth": String(depth) }); s.style.width = "100%"; s.style.height = "100%"; parent.appendChild(s); return s; }
+      const backLay = layer(world, 0.8), midHost = document.createElement("div"), frontLay = layer(world, 1.18), nearHost = document.createElement("div");
+      midHost.style.cssText = nearHost.style.cssText = "position:absolute;inset:0";
+      world.insertBefore(midHost, frontLay); world.appendChild(nearHost);
+      const shots = {};
+      SCH.shots.forEach((s) => {
+        const mid = document.createElement("div"); mid.className = "shot"; midHost.appendChild(mid);
+        const near = document.createElement("div"); near.className = "shot"; nearHost.appendChild(near);
+        shots[s.id] = { id: s.id, mid, near, midSvg: layer(mid, 1), nearSvg: layer(near, 1.5) };
+        [mid, near].forEach((e) => { tl.set(e, { visibility: "visible" }, s.t0 === 0 ? 0 : s.t0); if (s.i !== SCH.shots.length - 1) tl.set(e, { visibility: "hidden" }, s.t1); });
+      });
+
+      // ---- debris: rocks baked with Rapier (src/debris.js), drawn in the plane of the disc, behind or in front of the hole
+      GW_debris.init({ duration: END, seed: 11, n: 36, early: 12 });
+      const rocks = [];
+      { const r = rng(42); const maskDefs = el(backLay, "defs", {}); const mask = el(maskDefs, "mask", { id: "bmask", maskUnits: "userSpaceOnUse", x: -200, y: -200, width: 1120, height: 1680 });
+        el(mask, "rect", { x: -200, y: -200, width: 1120, height: 1680, fill: "#fff" }); const hole = el(mask, "circle", { cx: 360, cy: 500, r: 100, fill: "#000" });
+        const backG = el(backLay, "g", { mask: "url(#bmask)" }), frontG = el(frontLay, "g", {});
+        rocks.hole = hole;
+        for (let i = 0; i < 36; i++) {
+          const kind = r() < 0.28 ? "ice" : "rock", n = 6 + Math.floor(r() * 3), pts = [];
+          for (let k = 0; k < n; k++) { const a = (k / n) * TAU, rr = 0.72 + r() * 0.5; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+          const d = "M" + pts.map((p) => f1(p[0] * 10) + " " + f1(p[1] * 10)).join(" L") + " Z";
+          const mk = (parent) => { const g = el(parent, "g", {}); el(g, "path", { d, fill: kind === "ice" ? "#d8c4a6" : "#6a4a42", stroke: INK, "stroke-width": 1.5, "stroke-linejoin": "round", class: "rk" }); el(g, "path", { d: "M" + f1(pts[0][0] * 10) + " " + f1(pts[0][1] * 10) + " L" + f1(pts[1][0] * 10) + " " + f1(pts[1][1] * 10) + " L0 0 Z", fill: "#ffcf7a", opacity: kind === "ice" ? 0.7 : 0.55 }); return g; };
+          rocks.push({ back: mk(backG), front: mk(frontG), kind });
+        }
+      }
+      const rpose = {};
+      function drawRocks(t, b) {
+        const cr = Math.cos(b.roll), sr = Math.sin(b.roll), sinc = Math.sin(b.inc);
+        rocks.hole.setAttribute("cx", f1(b.sx)); rocks.hole.setAttribute("cy", f1(b.sy)); rocks.hole.setAttribute("r", f1(b.sR * 1.01));
+        for (let i = 0; i < rocks.length; i++) {
+          const o = rocks[i], p = GW_debris.at(i, t);
+          if (!p || p.vis <= 0.01) { o.back.setAttribute("visibility", "hidden"); o.front.setAttribute("visibility", "hidden"); continue; }
+          const qx = p.x * b.sR, qy = -p.z * sinc * b.sR;
+          const sx = b.sx + cr * qx - sr * qy, sy = b.sy - (sr * qx + cr * qy);
+          const persp = 1 + p.z * 0.1;
+          const px = Math.max(1.4, p.size * b.sR * 1.0 * persp * p.vis);
+          const tr = "translate(" + f1(sx) + "," + f1(sy) + ") rotate(" + f1((p.a * 180) / Math.PI) + ") scale(" + (px / 10).toFixed(3) + "," + (px / 10 * (0.9)).toFixed(3) + ")";
+          const front = p.z > 0;
+          o.front.setAttribute("visibility", front ? "visible" : "hidden"); o.back.setAttribute("visibility", front ? "hidden" : "visible");
+          (front ? o.front : o.back).setAttribute("transform", tr);
+        }
+      }
+
+      // ---- the astronaut: three views, one per shot role
+      const VIEW = { A: "front", B: "side", C: "side", D: "front", E: "back", F: "front", G: "side", H: "back" };
+      const astro = {}; SCH.shots.forEach((s) => { astro[s.id] = Astro.create(VIEW[s.tpl], { id: "a" + s.id }); });
+      const AST = {
+        A: { from: { x: 518, y: 286, s: 0.96, rot: 4, flame: 0.7, fa: 22, arms: [[26, 24], [-26, 24]], legs: [[7, 14], [-7, 18]], look: -0.8, light: -0.7 }, to: { x: 506, y: 304, s: 1.0, rot: -3, flame: 0.8, fa: 26, arms: [[34, 26], [-20, 28]], legs: [[9, 16], [-5, 20]], look: -0.8, light: -0.7 } },
+        B: { from: { x: 150, y: 450, s: 1.2, rot: 6, flame: 0.7, fa: -38, arms: [[30, 52], [-24, 44]], legs: [[16, 22], [-10, 30]], light: 0.6 }, to: { x: 160, y: 466, s: 1.24, rot: 2, flame: 0.75, fa: -40, arms: [[36, 50], [-18, 46]], legs: [[12, 26], [-14, 30]], light: 0.6 } },
+        C: { from: { x: 562, y: 268, s: 0.9, rot: -10, flip: true, flame: 0.85, fa: 40, arms: [[28, 44], [-22, 40]], legs: [[16, 24], [-12, 28]], light: -0.6 }, to: { x: 528, y: 322, s: 0.95, rot: -24, flip: true, flame: 1.0, fa: 48, arms: [[40, 40], [-26, 40]], legs: [[20, 26], [-14, 30]], light: -0.6 } },
+        D: { from: { x: 596, y: 300, s: 0.7, rot: 0, flame: 0.95, fa: 0, arms: [[40, 30], [-30, 34]], legs: [[10, 20], [-10, 20]], look: 0.5, light: 0.7 }, to: { x: 592, y: 316, s: 0.74, rot: 3, flame: 1.0, fa: 0, arms: [[46, 26], [-24, 36]], legs: [[12, 22], [-8, 22]], look: 0.5, light: 0.7 } },
+        E: { from: { x: 540, y: 300, s: 0.86, rot: -16, flame: 1.1, fa: 20, arms: [[26, 16], [-26, 16]], legs: [[7, 12], [-7, 12]], light: 0 }, to: { x: 530, y: 322, s: 0.9, rot: -12, flame: 1.2, fa: 22, arms: [[34, 14], [-30, 14]], legs: [[9, 12], [-5, 12]], light: 0 } },
+        F: { from: { x: 500, y: 470, s: 1.0, rot: 3, flame: 1.35, fa: 0, arms: [[34, 18], [-34, 18]], legs: [[8, 10], [-8, 10]], look: 0, light: 0 }, to: { x: 498, y: 490, s: 1.04, rot: -2, flame: 1.4, fa: 0, arms: [[40, 12], [-40, 12]], legs: [[10, 8], [-10, 8]], look: 0, light: 0 } },
+        G: { from: { x: 520, y: 270, s: 0.8, rot: -14, flip: true, flame: 0.7, fa: 20, arms: [[30, 20], [-20, 24]], legs: [[12, 16], [-8, 18]], light: -0.6 }, to: { x: 500, y: 300, s: 0.74, rot: -10, flip: true, flame: 0.6, fa: 20, arms: [[34, 18], [-16, 24]], legs: [[14, 16], [-6, 18]], light: -0.6 } },
+        H: { from: { x: 548, y: 400, s: 0.56, rot: -20, flame: 0.9, fa: 20, arms: [[20, 14], [-20, 14]], legs: [[8, 14], [-8, 14]], light: 0 }, to: { x: 540, y: 430, s: 0.56, rot: -14, flame: 0.9, fa: 20, arms: [[20, 14], [-20, 14]], legs: [[8, 14], [-8, 14]], light: 0 } },
+      };
+      const mixPose = (a, b, k) => { const o = {}; for (const key in a) { const va = a[key], vb = b[key]; o[key] = Array.isArray(va) ? va.map((r, i) => Array.isArray(r) ? r.map((v, j) => lerp(v, vb[i][j], k)) : lerp(r, vb[i], k)) : typeof va === "number" ? lerp(va, vb, k) : va; } return o; };
+      SCH.shots.forEach((s) => { const sh = shots[s.id]; const g = el(sh.midSvg, "g", { filter: "url(#sticker)" }); sh.ag = g; g.appendChild(astro[s.id].g); });
+
+      // ---- near props: dark rocks in the foreground, rim-lit by the hole
+      function rockPath(seed, n, rough) { const r = rng(seed), pts = []; for (let k = 0; k < n; k++) { const a = (k / n) * TAU, rr = 1 - rough * 0.5 + r() * rough; pts.push([Math.cos(a) * rr, Math.sin(a) * rr * 0.82]); }
+        let d = ""; for (let k = 0; k < n; k++) { const p0 = pts[k], p1 = pts[(k + 1) % n], m = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]; d += (k === 0 ? "M" + f1(((pts[n - 1][0] + p0[0]) / 2) * 100) + " " + f1(((pts[n - 1][1] + p0[1]) / 2) * 100) : "") + " Q" + f1(p0[0] * 100) + " " + f1(p0[1] * 100) + " " + f1(m[0] * 100) + " " + f1(m[1] * 100); }
+        return { d: d + " Z", pts }; }
+      const NEAR = {
+        A: [{ x: 70, y: 1170, s: 1.5, seed: 3, spin: 2 }, { x: 650, y: 1215, s: 1.15, seed: 8, spin: -3 }, { x: 395, y: 1262, s: 0.7, seed: 12, spin: 4 }],
+        B: [{ x: 640, y: 1140, s: 1.7, seed: 21, spin: -2 }, { x: 60, y: 1235, s: 1.05, seed: 5, spin: 3 }, { x: 330, y: 1250, s: 0.6, seed: 17, spin: -4 }],
+        C: [{ x: 60, y: 1120, s: 1.55, seed: 31, spin: 2 }, { x: 620, y: 1200, s: 1.3, seed: 9, spin: -3 }, { x: 330, y: 1258, s: 0.75, seed: 14, spin: 3 }],
+        D: [{ x: 635, y: 1110, s: 1.6, seed: 41, spin: -2 }, { x: 70, y: 1210, s: 1.1, seed: 19, spin: 3 }, { x: 380, y: 1255, s: 0.6, seed: 23, spin: -2 }],
+        E: [{ x: 80, y: 1140, s: 1.7, seed: 51, spin: 2 }, { x: 640, y: 1190, s: 1.3, seed: 29, spin: -2 }, { x: 360, y: 1250, s: 0.8, seed: 7, spin: 3 }],
+        F: [{ x: 40, y: 1060, s: 1.8, seed: 61, spin: -2 }, { x: 680, y: 1130, s: 1.6, seed: 33, spin: 2 }, { x: 330, y: 1262, s: 0.9, seed: 27, spin: -3 }],
+        G: [{ x: 70, y: 1150, s: 1.6, seed: 71, spin: 2 }, { x: 650, y: 1100, s: 1.55, seed: 35, spin: -2 }, { x: 380, y: 1255, s: 0.8, seed: 37, spin: 3 }],
+        H: [{ x: 640, y: 1130, s: 1.6, seed: 81, spin: -2 }, { x: 80, y: 1200, s: 1.3, seed: 39, spin: 2 }, { x: 350, y: 1256, s: 0.7, seed: 43, spin: -3 }],
+      };
+      const nearObjs = [];
+      SCH.shots.forEach((s) => { NEAR[s.tpl].forEach((o, i) => {
+        const sh = shots[s.id], rp = rockPath(o.seed, 9, 0.38), id = "nr" + s.id + i;
+        const g = el(sh.nearSvg, "g", {}), defs = el(g, "defs", {});
+        const lg = el(defs, "linearGradient", { id, gradientUnits: "userSpaceOnUse", x1: -100, y1: 0, x2: 100, y2: 0 }); el(lg, "stop", { offset: "0", "stop-color": "#ffcf7a" }); el(lg, "stop", { offset: "0.45", "stop-color": "#e0893a", "stop-opacity": "0.55" }); el(lg, "stop", { offset: "1", "stop-color": "#e0893a", "stop-opacity": "0" });
+        const body = el(g, "g", {});
+        el(body, "path", { d: rp.d, fill: "#161018", stroke: INK, "stroke-width": 6, "stroke-linejoin": "round" });
+        el(body, "path", { d: rp.d, fill: "#241823", transform: "translate(-7,-9) scale(0.86)", opacity: 0.9 }); el(body, "path", { d: rp.d, fill: "#33232a", transform: "translate(-14,-16) scale(0.6)", opacity: 0.8 });
+        const r2 = rng(o.seed + 5); for (let k = 0; k < 3; k++) { const a = r2() * TAU, l = 24 + r2() * 38; el(body, "path", { d: "M" + f1(Math.cos(a) * 12) + " " + f1(Math.sin(a) * 12) + " L" + f1(Math.cos(a + 0.3) * l * 1.6) + " " + f1(Math.sin(a + 0.3) * l * 1.3), stroke: "#2c1e24", "stroke-width": 5, "stroke-linecap": "round", fill: "none" }); }
+        el(body, "path", { d: rp.d, fill: "none", stroke: "url(#" + id + ")", "stroke-width": 7, "stroke-linejoin": "round", transform: "scale(0.985)" });
+        nearObjs.push({ shot: s.id, g, body, lg, o });
+      }); });
+      function drawNear(t, b) {
+        const s = SCH.shotAt(t);
+        nearObjs.forEach((n) => { if (n.shot !== s.id) return; const o = n.o, rot = o.spin * (t - s.t0) + o.seed * 17;
+          n.g.setAttribute("transform", "translate(" + f1(o.x) + "," + f1(o.y + 6 * Math.sin(t * 0.7 + o.seed)) + ") scale(" + o.s + ")");
+          n.body.setAttribute("transform", "rotate(" + f1(rot) + ")");
+          // the gradient points from the rock toward the hole, in the rock's own turned frame
+          const dx = b.sx - o.x, dy = b.sy - o.y, L = Math.hypot(dx, dy) || 1, a = -rot * Math.PI / 180, ux = (dx / L) * Math.cos(a) - (dy / L) * Math.sin(a), uy = (dx / L) * Math.sin(a) + (dy / L) * Math.cos(a);
+          n.lg.setAttribute("x1", f1(ux * 100)); n.lg.setAttribute("y1", f1(uy * 100)); n.lg.setAttribute("x2", f1(-ux * 100)); n.lg.setAttribute("y2", f1(-uy * 100)); });
+      }
+
+      // ------------------------------------------------------------ the dial (HUD): two hands, a gauge arc, a readout window
+      const hud = document.getElementById("hud");
+      { const hd = el(hud, "defs", {}); const f = el(hd, "filter", { id: "sticker", x: "-20%", y: "-20%", width: "140%", height: "140%", "color-interpolation-filters": "sRGB" });
+        el(f, "feMorphology", { in: "SourceAlpha", operator: "dilate", radius: "7", result: "d" }); el(f, "feFlood", { "flood-color": "#f4ead8", result: "c" }); el(f, "feComposite", { in: "c", in2: "d", operator: "in", result: "halo" });
+        el(f, "feMorphology", { in: "SourceAlpha", operator: "dilate", radius: "9", result: "d2" }); el(f, "feOffset", { in: "d2", dx: "0", dy: "5", result: "o" }); el(f, "feFlood", { "flood-color": "#07050a", "flood-opacity": "0.55", result: "c2" }); el(f, "feComposite", { in: "c2", in2: "o", operator: "in", result: "shadow" });
+        const m = el(f, "feMerge", {}); el(m, "feMergeNode", { in: "shadow" }); el(m, "feMergeNode", { in: "halo" }); el(m, "feMergeNode", { in: "SourceGraphic" }); }
+      const dialG = el(hud, "g", {});
+      const dl = el(dialG, "defs", {});
+      const brass = el(dl, "linearGradient", { id: "brass", x1: "0", y1: "0", x2: "1", y2: "1" }); el(brass, "stop", { offset: "0", "stop-color": "#ffe3a1" }); el(brass, "stop", { offset: "0.5", "stop-color": "#d9993b" }); el(brass, "stop", { offset: "1", "stop-color": "#7a4a1e" });
+      const face = el(dl, "radialGradient", { id: "face", cx: "0.4", cy: "0.35", r: "0.8" }); el(face, "stop", { offset: "0", "stop-color": "#fff8e8" }); el(face, "stop", { offset: "1", "stop-color": "#e6d6b6" });
+      const smearG = el(dl, "linearGradient", { id: "smear", x1: "0", y1: "0", x2: "1", y2: "0" }); el(smearG, "stop", { offset: "0", "stop-color": CORAL, "stop-opacity": "0" }); el(smearG, "stop", { offset: "1", "stop-color": CORAL, "stop-opacity": "0.55" });
+            el(dialG, "circle", { cx: 4, cy: 8, r: 114, fill: "#000", opacity: 0.35 });
+      el(dialG, "circle", { r: 114, fill: "url(#brass)", stroke: INK, "stroke-width": 7 });
+      el(dialG, "circle", { r: 99, fill: "#3a2418", stroke: INK, "stroke-width": 4 });
+      el(dialG, "circle", { r: 94, fill: "url(#face)" });
+      for (let k = 0; k < 60; k++) { const a = (k / 60) * TAU, big = k % 5 === 0, r1 = big ? 70 : 78, r2 = 88; el(dialG, "path", { d: "M" + f1(Math.sin(a) * r1) + " " + f1(-Math.cos(a) * r1) + " L" + f1(Math.sin(a) * r2) + " " + f1(-Math.cos(a) * r2), stroke: INK, "stroke-width": big ? 5 : 2, "stroke-linecap": "round" }); }
+      const arcTrack = el(dialG, "path", { fill: "none", stroke: "#cdb890", "stroke-width": 9, "stroke-linecap": "round", opacity: 0 });
+      const arcFill = el(dialG, "path", { fill: "none", stroke: CORAL, "stroke-width": 9, "stroke-linecap": "round", opacity: 0 });
+      const smear = el(dialG, "path", { fill: "url(#smear)" });
+      const handYou = el(dialG, "g", {}); el(handYou, "path", { d: "M-6 14 L-6 -58 L0 -66 L6 -58 L6 14 Z", fill: INK, stroke: INK, "stroke-width": 3, "stroke-linejoin": "round" }); el(handYou, "circle", { cy: -36, r: 5, fill: CREAM });
+      const handOut = el(dialG, "g", {}); el(handOut, "path", { d: "M-3.5 24 L-3.5 -62 L0 -86 L3.5 -62 L3.5 24 Z", fill: CORAL, stroke: INK, "stroke-width": 3, "stroke-linejoin": "round" }); el(handOut, "circle", { cy: 22, r: 8, fill: CORAL, stroke: INK, "stroke-width": 3 });
+      el(dialG, "circle", { r: 11, fill: "url(#brass)", stroke: INK, "stroke-width": 4 });
+      el(dialG, "path", { d: "M-70 -58 Q-40 -84 -4 -88", stroke: "#fff", "stroke-width": 6, "stroke-linecap": "round", fill: "none", opacity: 0.5 });
+      // two readouts, each label sitting on its own number: YOU on the left, OUTSIDE on the right
+      const roG = el(dialG, "g", {});
+      const mkCol = (cx, label, w, fillc) => {
+        const g = el(roG, "g", { transform: "translate(" + cx + ",0)" });
+        const cid = "rwin" + label; const cpp = el(dl, "clipPath", { id: cid }); el(cpp, "rect", { x: cx - 114, y: 184, width: 228, height: 80, rx: 14 });
+        el(g, "rect", { x: -118, y: 180, width: 236, height: 88, rx: 18, fill: "#1a1013", stroke: INK, "stroke-width": 6 });
+        el(g, "rect", { x: -114, y: 184, width: 228, height: 80, rx: 14, fill: "#241619", stroke: "#d9993b", "stroke-width": 3 });
+        const ch = el(g, "g", { transform: "translate(0,157)" }); el(ch, "rect", { x: -w / 2, y: -27, width: w, height: 54, rx: 16, fill: fillc, stroke: INK, "stroke-width": 5 });
+        const tx = el(ch, "text", { x: 0, y: 14, "text-anchor": "middle", fill: INK, "font-size": 44, class: "lab" }); tx.textContent = label;
+        const clip = el(g, "g", { "clip-path": "url(#" + cid + ")", transform: "translate(" + (-cx) + ",0)" });
+        const mk = () => el(clip, "text", { x: cx, y: 251, "text-anchor": "middle", fill: "#ff7a54", "font-size": 72, "letter-spacing": "-0.06em", class: "dig" });
+        return { g, oldT: mk(), newT: mk() };
+      };
+      const colYou = mkCol(-125, "YOU", 132, CREAM), colOut = mkCol(125, "OUTSIDE", 226, CORAL);
+      // where the dial sits in each shot: [x, y, scale] (centre of the face)
+      const DIAL = { A: [216, 236, 0.8], B: [480, 276, 0.8], C: [216, 244, 0.8], D: [360, 520, 1.0], E: [216, 236, 0.8], F: [216, 214, 0.8], G: [216, 236, 0.8], H: [216, 236, 0.8] };
+      function arcPath(a0, a1, r) { const x0 = Math.sin(a0) * r, y0 = -Math.cos(a0) * r, x1 = Math.sin(a1) * r, y1 = -Math.cos(a1) * r; return "M" + f1(x0) + " " + f1(y0) + " A" + r + " " + r + " 0 " + (a1 - a0 > Math.PI ? 1 : 0) + " 1 " + f1(x1) + " " + f1(y1); }
+      const SW0 = (-135 * Math.PI) / 180, SW1 = (135 * Math.PI) / 180;
+      function drawDial(t) {
+        const s = SCH.shotAt(t), d = DIAL[s.tpl], k = out4((t - s.t0) / 0.38), dy = (1 - k) * -34;
+        dialG.setAttribute("transform", "translate(" + f1(d[0]) + "," + f1(d[1] + dy * d[2]) + ") scale(" + d[2] + ")");
+        dialG.setAttribute("opacity", f1(0.35 + 0.65 * k).replace(/^1.0$/, "1"));
+        const you = SCH.youAngle(t), outA = SCH.outAngle(t), rate = SCH.outRate(t) - SCH.youRate(t);
+        handYou.setAttribute("transform", "rotate(" + f1((you * 180) / Math.PI) + ")");
+        handOut.setAttribute("transform", "rotate(" + f1((outA * 180) / Math.PI) + ")");
+        // a smear behind the fast hand: wider the faster it runs, none when the hands keep time together
+        const sp = clamp((rate * TAU) / 5.0, 0, 1) * 1.7;
+        if (sp > 0.03) { const a1 = outA, a0 = outA - sp; smear.setAttribute("d", "M0 0 L" + f1(Math.sin(a0) * 86) + " " + f1(-Math.cos(a0) * 86) + " A86 86 0 " + (sp > Math.PI ? 1 : 0) + " 1 " + f1(Math.sin(a1) * 86) + " " + f1(-Math.cos(a1) * 86) + " Z"); smear.setAttribute("opacity", "1"); smear.setAttribute("fill", "url(#smear)"); }
+        else smear.setAttribute("opacity", "0");
+        // the gauge: 270 degrees of log scale, 1 h to 10 h
+        const lg = SCH.closeness(t), show = t > SCH.key.climbStart - 0.2;
+        arcTrack.setAttribute("d", arcPath(SW0, SW1, 82)); arcTrack.setAttribute("opacity", show ? "0.55" : "0");
+        arcFill.setAttribute("d", arcPath(SW0, SW0 + 0.0001 + (SW1 - SW0) * lg, 82)); arcFill.setAttribute("opacity", show ? "1" : "0");
+        // readouts: hidden until the first number is spoken; YOU keeps the first number, OUTSIDE slides to each new one
+        const R0 = SCH.readout[0], kk = R0 ? clamp((t - R0.t) / 0.3, 0, 1) : 0;
+        roG.setAttribute("opacity", kk > 0 ? "1" : "0"); roG.setAttribute("transform", "translate(0," + f1((1 - out4(kk)) * -26) + ")");
+        let idx = 0; for (let i = 0; i < SCH.readout.length; i++) if (t >= SCH.readout[i].t) idx = i;
+        const cur = SCH.readout[idx] || { t: 0, text: "" }, prev = SCH.readout[Math.max(0, idx - 1)] || cur, p = clamp((t - cur.t) / 0.22, 0, 1);
+        const ek = idx === 0 ? 1 : out4(p), eo = idx === 0 ? 1 : p * p * p;
+        colYou.newT.textContent = R0 ? R0.text : ""; colYou.oldT.textContent = "";
+        colOut.newT.textContent = cur.text; colOut.oldT.textContent = prev.text;
+        colOut.newT.setAttribute("transform", "translate(0," + f1((1 - ek) * 76) + ")");
+        colOut.oldT.setAttribute("transform", "translate(0," + f1(-eo * 76) + ")"); colOut.oldT.setAttribute("opacity", p >= 1 || idx === 0 ? "0" : "1");
+      }
+
+      // ---- the light that cannot leave: photons leave the edge, bend, and fall back in (shot G)
+      const rayG = el(hud, "g", {}); rayG.setAttribute("visibility", "hidden");
+      const rays = [0, 1, 2].map((i) => { const g = el(rayG, "g", {}); return { g, glow: el(g, "path", { fill: "none", stroke: "#ffd27a", "stroke-width": 30, "stroke-linecap": "round", opacity: 0.4 }), line: el(g, "path", { fill: "none", stroke: "#fff1c8", "stroke-width": 13, "stroke-linecap": "round" }), dot: el(g, "circle", { r: 20, fill: "#fff6dc", stroke: INK, "stroke-width": 5 }) }; });
+      function drawRay(t, b) {
+        const s = tplShot("G"); if (!s) { rayG.setAttribute("visibility", "hidden"); return; } const vis = t >= s.t0 + 0.05 && t < s.t1 + 0.05; rayG.setAttribute("visibility", vis ? "visible" : "hidden"); if (!vis) return;
+        const R = b.sR, cx = b.sx, cy = b.sy;
+        rays.forEach((r, i) => {
+          const a0 = [-0.2, -0.75, -1.3][i], a1 = a0 - 1.0, amp = [0.3, 0.36, 0.28][i];
+          const P = (u) => { const a = lerp(a0, a1, u), rr = R * (1.035 + amp * Math.sin(Math.PI * Math.pow(u, 0.85))); return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.94]; };
+          const loop = (((t - s.t0) + i * 1.0) % 3.0) / 3.0, head = clamp(loop * 1.3, 0, 1), tail = Math.max(0, head - 0.6);
+          let d = ""; const N = 30; for (let k = 0; k <= N; k++) { const q = P(tail + ((head - tail) * k) / N); d += (k ? " L" : "M") + f1(q[0]) + " " + f1(q[1]); }
+          const h = P(head); r.line.setAttribute("d", d); r.glow.setAttribute("d", d); r.dot.setAttribute("cx", f1(h[0])); r.dot.setAttribute("cy", f1(h[1]));
+          r.g.setAttribute("opacity", f1(head > 0.88 ? Math.max(0, 1 - (head - 0.88) * 8) : 1));
+        });
+      }
+
+      // ------------------------------------------------------------ the camera
+            rig.shot(0, { x: 0, y: 0, zoom: 1, dur: 0 }).push(0, { zoom: 1.07, x: 0.01, y: 0.01, dur: 2.6, name: "hook" });
+      SCH.shots.slice(1, -1).forEach((s) => rig.cut(s.t0, { x: 0, y: 0, zoom: 1.0, name: "s" + s.i }));
+      rig.pull(SCH.shots[SCH.shots.length - 1].t0, { zoom: 0.96, dur: END - SCH.shots[SCH.shots.length - 1].t0 + 0.5 });
+      rig.fill(0, END).mount();
+
+      // ------------------------------------------------------------ captions
+      const KEY = CFG.keys.map((k) => new RegExp(k, "i"));
+      const groups = vfrey.captions("#captions", { style: "plain", font: '"Baloo 2", sans-serif', size: 74, color: "#ffffff", maxWords: 4, maxChars: 20, align: "center" });
+      (groups || []).forEach((grp, i) => grp.words.forEach((w, k) => {
+        const span = document.getElementById("vf1-w-" + i + "-" + k); if (!span || !w) return;
+        const clean = String(w.text).replace(/[^\w.]/g, ""); if (KEY.some((re) => re.test(clean))) span.setAttribute("data-k", "1");
+      }));
+
+      // ------------------------------------------------------------ one frame
+      vfrey.onFrame((t) => {
+        const b = bhAt(t);
+        const cv = rig.layerAt(t, 0.9), sc = cv.scale;
+        // the hole follows the camera layer: same scale and shift as the DOM layers
+        b.sx = 360 + sc * (b.cx - 360 + cv.x); b.sy = 640 + sc * (b.cy - 640 + cv.y); b.sR = b.R * sc;
+        GL.draw({ t, cx: (b.sx - 360) / 1280, cy: (640 - b.sy) / 1280, R: b.sR / 1280, inc: b.inc, roll: b.roll, seed: b.seed, bloom: 0.8, vig: 0.5, spin: 2.4 });
+        // layers drawn in design space need the hole in design space
+        const bd = { sx: b.cx, sy: b.cy, sR: b.R, inc: b.inc, roll: b.roll };
+        drawRocks(t, bd); drawNear(t, bd); drawRay(t, { sx: b.sx, sy: b.sy, sR: b.sR });
+        const s = SCH.shotAt(t), sh = shots[s.id], p = clamp((t - s.t0) / Math.max(0.01, s.t1 - s.t0), 0, 1), e = sine(p), A = AST[s.tpl];
+        const pose = mixPose(A.from, A.to, e), arr = out4((t - s.t0) / 0.45);
+        const heat = 0.04 + 0.96 * Math.pow(SCH.closeness(t), 1.1);
+        astro[s.id].set({ t, heat, light: pose.light, arms: pose.arms, legs: pose.legs, flame: pose.flame, flameAng: pose.fa, look: pose.look || 0, rot: pose.rot, seed: s.i * 1.7 });
+        sh.ag.setAttribute("transform", "translate(" + f1(pose.x) + "," + f1(pose.y + (1 - arr) * 36) + ") scale(" + (A.from.flip ? -pose.s : pose.s) + "," + pose.s + ")");
+        drawDial(t);
+      });
+    </script>
+  </body>
+</html>

@@ -3,7 +3,7 @@ name: vfrey-style-footage-split
 description: "Use when the chosen video style is Footage split (vfrey-style-footage-split), or the person asks for a split-screen short, 'put my clip on top and the text below', a gameplay loop under the voice, or their own footage behind the captions. Teaches how to use only the person's own footage from <project>/footage/ (vfrey never downloads footage), prepare mixed clips with prep-footage.py (size, crop, frame rate, trims, loops, muting or ducking the original sound), and compose, animate and score a 9:16 split screen or full-bleed footage scene in a vfrey HTML scene, for any topic."
 allowed-tools: Bash Read Write
 version: 1.0.0
-license: Proprietary
+license: Apache-2.0
 metadata:
   product: vfrey
   category: style

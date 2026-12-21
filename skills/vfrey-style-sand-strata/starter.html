@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- vfrey style rules: change the hero picture on every script line and finish before the line ends (no hold past 3 s); the only numeral on a frame is the one that line says (no count-up through other values); frame 0 already shows a whole word and a picture of the first noun (nothing still entering). -->
+<!-- vfrey-demo (vfrey-style-sand-strata): the example film's own words and numbers. Replace every one with words and figures from your script, or remove it, before you render: vfrey rejects a video that still shows one and lists them all.
+     ["5 to 6 million", "WIDE", "MACRO", "SIDE", "TOP", "FACE", "FACE2"] -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+<script src="vfrey/gsap.min.js"></script>
+<script src="vfrey/vfrey.js"></script>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #262A36; }
+  #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #262A36; }
+  #gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(8,8,16,0) 55%, rgba(8,8,16,0.38) 100%); pointer-events: none; }
+  #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0">
+  <canvas id="gl"></canvas>
+  <div id="vig"></div>
+  <div id="captions"></div>
+</div>
+<script>
+  const tl = vfrey.timeline();
+  vfrey.captions("#captions", { style: "box", font: '"Baloo 2", sans-serif', size: 92, color: "#2B2233", highlight: "#2F6F73", highlightText: "#FFFFFF", plate: "line", plateColor: "#FFF8EE", maxWords: 3, maxChars: 15 });
+</script>
+<script src="scene3d.js"></script>
+</body>
+</html>

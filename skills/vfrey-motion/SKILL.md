@@ -3,7 +3,7 @@ name: vfrey-motion
 description: "Use when designing or fixing the motion of a vfrey HTML scene: the shot list, camera moves (push, pull, dolly, whip, orbit, rack focus), pacing, kinetic type, or a diagram or mechanism that must run (an engine, a cycle, a flow, a split comparison), or when a draft looks static, sways, reads like slides, or the motion report grades it slop or mid. Not for physics (falling, bouncing, stacking: vfrey-physics), a real 3D world (vfrey-style-real-3d), or choosing a look (the style skills)."
 allowed-tools: Bash Read Write
 version: 1.0.0
-license: Proprietary
+license: Apache-2.0
 metadata:
   product: vfrey
   category: technique

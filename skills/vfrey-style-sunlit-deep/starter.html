@@ -1,0 +1,568 @@
+<!doctype html>
+<!-- vfrey style rules: change the hero picture on every script line and finish before the line ends (no hold past 3 s); the only numeral on a frame is the one that line says (no count-up through other values); frame 0 already shows a whole word and a picture of the first noun (nothing still entering). -->
+<!-- vfrey-demo (vfrey-style-sunlit-deep): the example video's own words. Replace every one with words from your script, or remove it, before you render: vfrey rejects a video that still shows one and lists them all.
+     ["RING LABEL", "FRONT LABEL", "PLACE ONE", "PLACE TWO"] -->
+<!-- vfrey-keep (vfrey-style-sunlit-deep): the style's own chrome, the same in every video (not demo text, keep or restyle it). [] -->
+<!-- STARTER (vfrey-style-sunlit-deep). A sunlit ocean: one fragment shader paints the water (depth gradient, sunbeams, surface caustics), SVG whales bend along one spine,
+     thin wavy song rings carry one label, a short glyph draws on above the singer, and every ring is a function of the spoken line times (schedule.js, shared with make-cues.js).
+     Up to seven framings (A hook, B choir, C tune, D crossing, E open sea, F listening, G payoff) are chosen from the number of script lines. Replace the labels (TXT), keep the structure. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+    <script src="vfrey/gsap.min.js"></script>
+    <script src="vfrey/vfrey.js"></script>
+    <script src="vfrey/motion.js"></script>
+    <script src="schedule.js"></script>
+    <script src="whale.js"></script>
+    <script src="bubbles.js"></script>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #06121e; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #06121e; color: #eaf4f7; }
+      #gl { position: absolute; left: -22%; top: -22%; width: 144%; height: 144%; }
+      #world, .shot, .lay { position: absolute; inset: 0; }
+      .shot { visibility: hidden; }
+      .lay { width: 100%; height: 100%; overflow: visible; }
+      #grain { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: soft-light; opacity: 0.32; pointer-events: none; }
+      #vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 70% at 50% 44%, rgba(0,0,0,0) 52%, rgba(2,10,18,0.55) 100%); }
+      #band { position: absolute; left: 0; right: 0; top: 56%; bottom: 0; pointer-events: none; background: linear-gradient(180deg, rgba(3,14,24,0) 0%, rgba(3,14,24,0.5) 34%, rgba(3,14,24,0.62) 100%); }
+      #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+      #captions .vf-w { font-style: italic; font-weight: 500; letter-spacing: 0.005em; color: #eaf4f7; opacity: 0.8; text-shadow: 0 2px 22px rgba(2,12,22,0.95), 0 0 3px rgba(2,12,22,0.6); }
+      #captions .vf-w.on { opacity: 1; text-shadow: 0 2px 22px rgba(2,12,22,0.95), 0 0 30px rgba(190,244,255,0.5); }
+      #strip { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+      text.lab { font-family: "JetBrains Mono", monospace; font-weight: 500; fill: #f2fdff; letter-spacing: 0.04em; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0">
+      <canvas id="gl" width="540" height="960"></canvas>
+      <div id="world"></div>
+      <canvas id="grain" width="270" height="480"></canvas>
+      <div id="vig"></div>
+      <div id="band"></div>
+      <svg id="strip" viewBox="0 0 1080 1920" data-vfrey-style-element><path id="stripPath" fill="none" stroke="#9fc7d2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"></path><path id="stripGold" fill="none" stroke="#ffd9a0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"></path></svg>
+      <div id="captions"></div>
+    </div>
+    <script>
+      const tl = vfrey.timeline();
+      const T = vfrey.timing, W = vfrey.frame.width, H = vfrey.frame.height, VMIN = vfrey.frame.vmin, END = T.durationSec;
+      const lines = T.lines;
+      const draft = !!vfrey.draft;
+      const NS = "http://www.w3.org/2000/svg", TAU = Math.PI * 2;
+      // the four words this style puts on the picture; replace each with one from your script (a numeral and unit, a place, a name)
+      const TXT = { ring: "RING LABEL", front: "FRONT LABEL", placeL: "PLACE ONE", placeR: "PLACE TWO" };
+      const SCH = SD_schedule.plan(T); // shots and ring times from the spoken lines; the first numeral of line 1 sets the label ring
+      const shotOf = {}; SCH.shots.forEach((s) => (shotOf[s.id] = s));
+      const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const ease = (p) => 1 - Math.pow(1 - clamp(p, 0, 1), 3);
+      const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+      function el(parent, name, attrs) { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
+      const f1 = (v) => (Math.round(v * 10) / 10).toString();
+
+      // film grain: seeded, drawn once, static (cheap to encode)
+      { const c = document.getElementById("grain"), x = c.getContext("2d"), im = x.createImageData(270, 480), r = rng(99); for (let i = 0; i < im.data.length; i += 4) { const v = 128 + (r() - 0.5) * 90; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); }
+      // ---------------------------------------------------------------- water: one fragment shader
+      const gl = document.getElementById("gl").getContext("webgl", { antialias: false, preserveDrawingBuffer: true });
+      const VS = "attribute vec2 p; varying vec2 v; void main(){ v = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }";
+      const FS = `
+precision highp float;
+varying vec2 v;
+uniform float uT, uDepth, uRays, uSrc, uSeed, uCaus, uAspect;
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+vec2 h22(vec2 p){ float n = h21(p); return vec2(n, h21(p + n + 17.3)); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float caustic(vec2 p){
+  vec2 ip = floor(p), fp = fract(p); float d1 = 9.0, d2 = 9.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 g = vec2(float(i), float(j)); vec2 o = h22(ip + g); o = 0.5 + 0.5 * sin(uT * 0.55 + 6.2831 * o);
+    vec2 r = g + o - fp; float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+  }
+  float e = sqrt(d2) - sqrt(d1);
+  return pow(1.0 - smoothstep(0.0, 0.24, e), 2.0);
+}
+vec3 stops(float y, float d){
+  vec3 a0 = vec3(0.498, 0.890, 0.910), a1 = vec3(0.180, 0.561, 0.651), a2 = vec3(0.102, 0.361, 0.471), a3 = vec3(0.024, 0.071, 0.118);
+  vec3 b0 = vec3(0.150, 0.560, 0.660), b1 = vec3(0.070, 0.330, 0.450), b2 = vec3(0.035, 0.190, 0.290), b3 = vec3(0.010, 0.040, 0.075);
+  vec3 c0 = mix(a0, b0, d), c1 = mix(a1, b1, d), c2 = mix(a2, b2, d), c3 = mix(a3, b3, d);
+  vec3 c = mix(c0, c1, smoothstep(0.0, 0.25, y));
+  c = mix(c, c2, smoothstep(0.25, 0.55, y));
+  return mix(c, c3, smoothstep(0.55, 1.0, y));
+}
+void main(){
+  vec2 uv = vec2(v.x, 1.0 - v.y);
+  vec3 col = stops(uv.y, uDepth);
+  // slow turbidity: big soft clouds of lighter water
+  float tur = vn(vec2(uv.x * 2.2 + uT * 0.02, uv.y * 3.0 - uT * 0.015) + uSeed) * 0.6 + vn(vec2(uv.x * 5.0 - uT * 0.03, uv.y * 7.0) + 3.0) * 0.4;
+  col += vec3(0.02, 0.07, 0.08) * (tur - 0.5) * (1.0 - uDepth * 0.6);
+  // sunbeams: shafts fanning from a point above the frame
+  vec2 q = vec2((uv.x - uSrc) * uAspect, uv.y + 0.42);
+  float ang = atan(q.x, q.y);
+  float n = vn(vec2(ang * 5.0 + uSeed, uT * 0.17)) - 0.5;
+  float r1 = pow(0.5 + 0.5 * sin(ang * 34.0 + n * 5.0 + uT * 0.11), 6.0);
+  float r2 = pow(0.5 + 0.5 * sin(ang * 77.0 - n * 7.0 - uT * 0.16 + 1.7), 9.0);
+  float r3 = pow(0.5 + 0.5 * sin(ang * 13.0 + n * 3.0 + uT * 0.07 + 4.0), 3.0);
+  float ray = 0.55 * r1 + 0.28 * r2 + 0.22 * r3;
+  float flick = 0.72 + 0.28 * sin(uT * 1.25 + ang * 11.0 + uSeed * 3.0) * sin(uT * 0.7 + ang * 5.0);
+  float fall = exp(-uv.y * 1.5) * (1.0 - smoothstep(0.62, 1.0, uv.y));
+  float light = ray * flick * fall * uRays;
+  col += vec3(0.45, 0.88, 0.95) * light * 0.42;
+  // surface caustics, only in the top band
+  float cm = smoothstep(0.34, 0.0, uv.y);
+  if (cm > 0.002 && uCaus > 0.01) {
+    vec2 p = vec2(uv.x * uAspect, uv.y) * 6.0;
+    p += 0.35 * vec2(vn(p * 0.8 + uT * 0.1), vn(p * 0.8 - uT * 0.08 + 9.0));
+    float c = caustic(p) * 0.65 + caustic(p * 1.9 + 4.3) * 0.35;
+    col += vec3(0.78, 0.98, 1.0) * c * cm * 0.5 * uCaus;
+  }
+  // surface glow
+  col += vec3(0.5, 0.9, 0.95) * exp(-uv.y * 9.0) * 0.28 * (1.0 - uDepth * 0.5);
+  // static dither against banding
+  col += (h21(gl_FragCoord.xy) - 0.5) * (1.6 / 255.0);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+      function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("shader: " + gl.getShaderInfoLog(s)); return s; }
+      const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const U = {}; ["uT", "uDepth", "uRays", "uSrc", "uSeed", "uCaus", "uAspect"].forEach((n) => (U[n] = gl.getUniformLocation(prog, n)));
+      gl.viewport(0, 0, 540, 960);
+      const SRC = { A: 0.64, B: 0.4, C: 0.56, D: 0.5, E: 0.34, F: 0.58, G: 0.5 };
+      function drawWater(t, id) {
+        const depth = 0.9 * Math.pow(clamp(t / END, 0, 1), 0.95);
+        const rays = (1 - 0.72 * depth) * (id === "E" ? 0.8 : 1);
+        gl.uniform1f(U.uT, t); gl.uniform1f(U.uDepth, depth); gl.uniform1f(U.uRays, rays); gl.uniform1f(U.uSrc, SRC[id] || 0.5);
+        gl.uniform1f(U.uSeed, 1.7); gl.uniform1f(U.uCaus, (1 - depth * 0.8) * (draft ? 0 : 1)); gl.uniform1f(U.uAspect, 0.5625);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+
+      // ---------------------------------------------------------------- the camera rig and the shots
+      const world = document.getElementById("world");
+      const rig = vfMotion.rig({ world: "#world" });
+      const shots = {}, actors = [], rings = [], glyphs = [], movers = [];
+      function makeShot(id, depths) {
+        const s = document.createElement("div"); s.className = "shot"; s.id = "s" + id; world.appendChild(s);
+        const layers = {};
+        depths.forEach((d) => { const svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "lay"); svg.setAttribute("viewBox", "0 0 1080 1920"); svg.setAttribute("data-depth", String(d)); svg.style.width = "100%"; svg.style.height = "100%"; s.appendChild(svg); layers[d] = svg; });
+        shots[id] = { id, el: s, layers, t0: shotOf[id].t0, t1: shotOf[id].t1 };
+        tl.set(s, { visibility: "visible" }, id === "A" ? 0 : shotOf[id].t0);
+        if (id !== "G") tl.set(s, { visibility: "hidden" }, shotOf[id].t1);
+        return shots[id];
+      }
+
+      // --- actors: a whale with a place, a heading and a slow drift
+      function farGroup(shot, depth) { const k = "_far" + depth; if (!shot[k]) shot[k] = el(shot.layers[depth], "g", { style: "filter: blur(" + (depth <= 0.5 ? 2.6 : 1.1) + "px)" }); return shot[k]; }
+      function addWhale(shot, depth, o) {
+        const g = el(depth <= 0.78 && o.detail < 2 ? farGroup(shot, depth) : shot.layers[depth], "g", {});
+        const w = SD_whale.make(g, o);
+        w.update(0, { bend: 1 });
+        const a = { w, g, shot, x: o.x, y: o.y, rot: o.rot || 0, flip: o.flip || 1, vx: o.vx || 0, vy: o.vy || 0, t0: o.t0 != null ? o.t0 : shot.t0, fin: o.fin == null ? 0 : o.fin, still: o.still || 0, sc: 1, scEnd: o.scEnd || 1, depth };
+        a.restHead = w.local("mouth");
+        actors.push(a);
+        return a;
+      }
+      const posOf = (a, t) => [a.x + a.vx * (t - a.t0), a.y + a.vy * (t - a.t0)];
+      function toWorld(a, t, p) {
+        const [x, y] = posOf(a, t), r = (a.rot * Math.PI) / 180, lx = p[0] * a.flip, ly = p[1];
+        return [x + Math.cos(r) * lx - Math.sin(r) * ly, y + Math.sin(r) * lx + Math.cos(r) * ly];
+      }
+      function placeActor(a, t) {
+        const [x, y] = posOf(a, t);
+        a.w.update(t, { bend: 1 - a.still, finAngle: a.fin });
+        a.g.setAttribute("transform", "translate(" + f1(x) + " " + f1(y) + ") rotate(" + f1(a.rot) + ") scale(" + a.flip + " 1)");
+      }
+
+      // --- song rings: thin wavy circles that fade with radius; a label rides the ring
+      function ringPath(cx, cy, r, t, ph) {
+        const n = 64; let d = "";
+        for (let i = 0; i <= n; i++) {
+          const th = (i / n) * TAU, rr = r * (1 + 0.009 * Math.sin(5 * th + t * 1.1 + ph) + 0.005 * Math.sin(9 * th - t * 0.9 + ph * 2));
+          d += (i ? "L" : "M") + f1(cx + Math.cos(th) * rr) + " " + f1(cy + Math.sin(th) * rr);
+        }
+        return d + "Z";
+      }
+      function addRing(shot, depth, o) {
+        // o: cx, cy, t0, dur, rmax, kind cool|gold, w (stroke), dir (1 out, -1 in), label {text, ang}, ph
+        const g = el(shot.layers[depth], "g", { opacity: "0" });
+        const col = o.kind === "gold" ? "#ffd9a0" : "#d8fbff";
+        const glow = el(g, "path", { fill: "none", stroke: col, "stroke-width": "9", opacity: "0.24", "stroke-linejoin": "round" });
+        const core = el(g, "path", { fill: "none", stroke: col, "stroke-width": String(o.w || 2.4), "stroke-linejoin": "round" });
+        let tx = null, dot = null;
+        if (o.label) {
+          dot = el(g, "circle", { r: "7", fill: "#ffffff" });
+          tx = el(g, "text", { class: "lab", "font-size": "54", "text-anchor": "start" }); tx.textContent = o.label.text;
+        }
+        const r = Object.assign({ shot, g, glow, core, tx, dot, ph: o.ph || 0, dir: o.dir || 1 }, o);
+        rings.push(r);
+        return r;
+      }
+      function updRing(r, t) {
+        const p = (t - r.t0) / r.dur;
+        if (p < 0 || p > 1) { r.g.setAttribute("opacity", "0"); return; }
+        const q = r.dir === 1 ? p : 1 - p;
+        const rad = Math.max(2, r.rmax * q);
+        const a = (r.flat ? 1 - sm(0.78, 1, p) : Math.pow(1 - p, 1.25)) * Math.min(1, p * 7 + 0.15) * (r.amp || 1);
+        r.g.setAttribute("opacity", a.toFixed(3));
+        const d = ringPath(r.cx, r.cy, rad, t, r.ph);
+        r.core.setAttribute("d", d); r.glow.setAttribute("d", d);
+        r.core.setAttribute("stroke-width", f1((r.w || 2.4) * (1.2 - 0.5 * p)));
+        r.glow.setAttribute("stroke-width", f1(9 * (1.3 - 0.6 * p)));
+        if (r.tx) {
+          const ang = (r.label.ang != null ? r.label.ang : -38) * Math.PI / 180, lx = r.cx + Math.cos(ang) * rad, ly = r.cy + Math.sin(ang) * rad;
+          const left = r.label.side === "left";
+          if (r.label.fixed) {
+            r.dot.setAttribute("r", "0");
+            r.tx.setAttribute("x", r.label.fixed[0]); r.tx.setAttribute("y", r.label.fixed[1]); r.tx.setAttribute("text-anchor", "middle");
+          } else {
+            r.dot.setAttribute("cx", f1(lx)); r.dot.setAttribute("cy", f1(ly));
+            r.tx.setAttribute("x", f1(lx + (left ? -22 : 22))); r.tx.setAttribute("y", f1(ly + 13)); r.tx.setAttribute("text-anchor", left ? "end" : "start");
+          }
+          const la = sm(0.0, 0.1, p) * (1 - sm(0.7, 0.98, p));
+          r.tx.setAttribute("opacity", la.toFixed(3)); r.dot.setAttribute("opacity", (la * 0.95).toFixed(3));
+        }
+      }
+
+      // --- glyph: the tune itself, a short bright contour above the singer that draws on with each ring
+      const SHAPES = {
+        A: [[0, 0.8], [0.14, 0.3], [0.26, 0.62], [0.4, 0.1], [0.56, 0.58], [0.7, 0.34], [0.84, 0.72], [1, 0.46]],
+        B: [[0, 0.5], [0.12, 0.92], [0.28, 0.16], [0.44, 0.84], [0.6, 0.22], [0.78, 0.74], [1, 0.08]],
+      };
+      function smoothPath(pts) {
+        let d = "M" + f1(pts[0][0]) + " " + f1(pts[0][1]);
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+          d += "C" + f1(p1[0] + (p2[0] - p0[0]) / 6) + " " + f1(p1[1] + (p2[1] - p0[1]) / 6) + " " + f1(p2[0] - (p3[0] - p1[0]) / 6) + " " + f1(p2[1] - (p3[1] - p1[1]) / 6) + " " + f1(p2[0]) + " " + f1(p2[1]);
+        }
+        return d;
+      }
+      function addGlyph(shot, depth, o) {
+        // o: actor, shape, kind, size, dx, dy, times[]
+        const g = el(shot.layers[depth], "g", { opacity: "0" });
+        const col = o.kind === "gold" ? "#ffd9a0" : "#d8fbff";
+        const pts = SHAPES[o.shape].map((p) => [p[0] * o.size, (p[1] - 0.5) * o.size * 0.42]);
+        const d = smoothPath(pts);
+        const base = el(g, "path", { d, fill: "none", stroke: col, "stroke-width": "2", "stroke-linecap": "round", opacity: "0.28" });
+        const glow = el(g, "path", { d, fill: "none", stroke: col, "stroke-width": "9", "stroke-linecap": "round", opacity: "0.16" });
+        const line = el(g, "path", { d, fill: "none", stroke: col, "stroke-width": "3.4", "stroke-linecap": "round", pathLength: "100" });
+        const head = el(g, "circle", { r: "6", fill: "#ffffff" });
+        const gl2 = { shot, g, line, head, o, pts, base, glow, times: o.times, len: 100 };
+        glyphs.push(gl2);
+      }
+      function updGlyph(G, t) {
+        let best = null;
+        for (const e of G.times) if (t >= e && t < e + 3.4) { best = e; break; }
+        if (best == null) { G.g.setAttribute("opacity", "0"); return; }
+        const u = t - best, draw = ease(u / 1.5), a = sm(0, 0.25, u) * (1 - sm(2.2, 3.3, u));
+        const a0 = G.o.actor, hp = toWorld(a0, t, a0.w.local("head"));
+        const x = hp[0] + (G.o.dx || 0) * 1, y = hp[1] + (G.o.dy || 0);
+        G.g.setAttribute("transform", "translate(" + f1(x) + " " + f1(y) + ")");
+        G.g.setAttribute("opacity", a.toFixed(3));
+        G.line.setAttribute("stroke-dasharray", (draw * 100).toFixed(2) + " 200");
+        const idx = draw * (G.pts.length - 1), i0 = Math.min(G.pts.length - 2, Math.floor(idx)), k = idx - i0;
+        G.head.setAttribute("cx", f1(G.pts[i0][0] + (G.pts[i0 + 1][0] - G.pts[i0][0]) * k)); G.head.setAttribute("cy", f1(G.pts[i0][1] + (G.pts[i0 + 1][1] - G.pts[i0][1]) * k));
+        G.head.setAttribute("opacity", (draw < 0.999 ? 1 : 0).toString());
+      }
+
+      // --- ambience: marine snow (near plane), a school of fish, kelp
+      function addSnow(shot, depth, count, seed, size) {
+        const r = rng(seed), g = el(shot.layers[depth], "g", {}), items = [];
+        for (let i = 0; i < count; i++) items.push({ e: el(g, "circle", { fill: "#d9fbff" }), x: -260 + r() * 1600, y: r() * 2400, sp: 8 + r() * 22, ph: r() * TAU, r: (0.8 + r() * 1.8) * (size || 1), a: 0.22 + r() * 0.4 });
+        movers.push({ shot, upd: (t) => items.forEach((it) => { const y = ((it.y - it.sp * t) % 2400 + 2400) % 2400 - 240; it.e.setAttribute("cx", f1(it.x + Math.sin(t * 0.4 + it.ph) * 14)); it.e.setAttribute("cy", f1(y)); it.e.setAttribute("r", f1(it.r)); it.e.setAttribute("opacity", it.a.toFixed(2)); }) });
+      }
+      function addSchool(shot, depth, o) {
+        const r = rng(o.seed), g = el(shot.layers[depth], "g", { opacity: String(o.opacity || 1) }), fish = [];
+        for (let i = 0; i < o.n; i++) fish.push({ e: el(g, "path", { d: "M0 0C7 -6 20 -6 30 0C20 6 7 6 0 0ZM30 0L42 -7L40 0L42 7Z", fill: o.color || "#cdeef3" }), ox: (r() - 0.5) * o.spread, oy: (r() - 0.5) * o.spread * 0.55, ph: r() * TAU, s: (0.7 + r() * 0.7) * (o.size || 1), lag: r() * 0.9 });
+        const path = (t0) => { const t = t0 - shot.t0; return [o.x0 + o.vx * t + 60 * Math.sin(t * 0.5), o.y0 + o.vy * t + 40 * Math.sin(t * 0.37 + 1)]; };
+        movers.push({ shot, upd: (t) => fish.forEach((f) => {
+          const c = path(t - f.lag * 0.4), d = path(t - f.lag * 0.4 + 0.1), dx = d[0] - c[0], dy = d[1] - c[1];
+          const x = c[0] + f.ox + 22 * Math.sin(t * 1.3 + f.ph), y = c[1] + f.oy + 16 * Math.sin(t * 1.1 + f.ph * 2);
+          const ang = Math.atan2(dy, dx) * 57.3 + 8 * Math.sin(t * 5 + f.ph), flipx = o.vx >= 0 ? 1 : -1;
+          f.e.setAttribute("transform", "translate(" + f1(x) + " " + f1(y) + ") rotate(" + f1(o.vx >= 0 ? ang : ang + 180) + ") scale(" + f1(f.s) + " " + f1(f.s * (0.9 + 0.2 * Math.sin(t * 9 + f.ph))) + ")");
+        }) });
+      }
+      function addKelp(shot, depth, x, baseY, h, seed, col) {
+        const r = rng(seed), g = el(shot.layers[depth], "g", {}), blades = [];
+        const n = 5 + Math.floor(r() * 3);
+        for (let i = 0; i < n; i++) blades.push({ e: el(g, "path", { fill: "none", stroke: col, "stroke-width": String(10 + r() * 10), "stroke-linecap": "round", opacity: "0.95" }), x: x + (r() - 0.5) * 120, h: h * (0.6 + r() * 0.6), ph: r() * TAU, lean: (r() - 0.5) * 60 });
+        movers.push({ shot, upd: (t) => blades.forEach((b) => {
+          let d = "M" + f1(b.x) + " " + f1(baseY), px = b.x, py = baseY;
+          for (let k = 1; k <= 8; k++) { const u = k / 8; px = b.x + b.lean * u + Math.sin(t * 0.8 + b.ph + u * 2.4) * 34 * u * u; py = baseY - b.h * u; d += "L" + f1(px) + " " + f1(py); }
+          b.e.setAttribute("d", d);
+        }) });
+      }
+      function smoothClosed(pts, yEnd) {
+        let d = "M" + f1(pts[0][0]) + " " + f1(pts[0][1]);
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+          d += "C" + f1(p1[0] + (p2[0] - p0[0]) / 6) + " " + f1(p1[1] + (p2[1] - p0[1]) / 6) + " " + f1(p2[0] - (p3[0] - p1[0]) / 6) + " " + f1(p2[1] - (p3[1] - p1[1]) / 6) + " " + f1(p2[0]) + " " + f1(p2[1]);
+        }
+        return { top: d, closed: d + "L" + f1(pts[pts.length - 1][0]) + " " + yEnd + "L" + f1(pts[0][0]) + " " + yEnd + "Z" };
+      }
+      let gradN = 0;
+      function addFloor(shot, depth, o) {
+        // a lit seabed: smooth ridge, a gradient body, a rim of light on top, boulders and caustic specks
+        const svg = shot.layers[depth], g = el(svg, "g", {});
+        const defs = el(g, "defs", {}), id = "fl" + (++gradN);
+        const lg = el(defs, "linearGradient", { id, x1: "0", y1: String(o.yTop - 40), x2: "0", y2: String(o.yTop + 360), gradientUnits: "userSpaceOnUse" });
+        el(lg, "stop", { offset: "0", "stop-color": o.top }); el(lg, "stop", { offset: "0.35", "stop-color": o.fill }); el(lg, "stop", { offset: "1", "stop-color": o.deep });
+        const sp = smoothClosed(o.pts, 2100);
+        el(g, "path", { d: sp.closed, fill: "url(#" + id + ")" });
+        el(g, "path", { d: sp.top, fill: "none", stroke: o.rim, "stroke-width": "4", "stroke-linecap": "round", opacity: "0.7" });
+        const r = rng(o.seed);
+        for (let i = 0; i < (o.rocks || 6); i++) {
+          const x = o.x0 + r() * (o.x1 - o.x0), y = o.yTop + 40 + r() * 190, rx = 40 + r() * 90, ry = 22 + r() * 44;
+          el(g, "ellipse", { cx: f1(x), cy: f1(y), rx: f1(rx), ry: f1(ry), fill: o.fill, opacity: "0.85" });
+          el(g, "path", { d: "M" + f1(x - rx * 0.8) + " " + f1(y - ry * 0.35) + "Q" + f1(x) + " " + f1(y - ry * 1.25) + " " + f1(x + rx * 0.8) + " " + f1(y - ry * 0.3), fill: "none", stroke: o.rim, "stroke-width": "3", "stroke-linecap": "round", opacity: "0.4" });
+        }
+        if (o.coral) {
+          const cr = rng(o.seed + 5);
+          for (let i = 0; i < o.coral; i++) {
+            const x = o.x0 + cr() * (o.x1 - o.x0), y = o.yTop + 20 + cr() * 90, h0 = 50 + cr() * 90, col = o.coralCols[i % o.coralCols.length];
+            let d = "";
+            const branch = (bx, by, ang, len, w, depthN) => {
+              const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len;
+              d += "M" + f1(bx) + " " + f1(by) + "L" + f1(ex) + " " + f1(ey);
+              if (depthN > 0) { branch(ex, ey, ang - 0.5 - cr() * 0.3, len * 0.7, w * 0.7, depthN - 1); branch(ex, ey, ang + 0.5 + cr() * 0.3, len * 0.7, w * 0.7, depthN - 1); }
+            };
+            branch(x, y, -Math.PI / 2 + (cr() - 0.5) * 0.5, h0 * 0.5, 9, 3);
+            el(g, "path", { d, fill: "none", stroke: col, "stroke-width": "7", "stroke-linecap": "round", opacity: "0.9" });
+            el(g, "ellipse", { cx: f1(x), cy: f1(y + 6), rx: f1(26 + cr() * 24), ry: "12", fill: col, opacity: "0.95" });
+          }
+        }
+        const specks = [];
+        for (let i = 0; i < 16; i++) { const x = o.x0 + r() * (o.x1 - o.x0), y = o.yTop + 10 + r() * 150; specks.push({ e: el(g, "ellipse", { fill: o.glint, rx: f1(20 + r() * 40), ry: f1(4 + r() * 6) }), x, y, ph: r() * TAU }); }
+        movers.push({ shot, upd: (t) => specks.forEach((s) => { s.e.setAttribute("cx", f1(s.x + 30 * Math.sin(t * 0.4 + s.ph))); s.e.setAttribute("cy", f1(s.y)); s.e.setAttribute("opacity", (0.18 + 0.16 * Math.sin(t * 1.1 + s.ph)).toFixed(3)); }) });
+        return g;
+      }
+      function addBubbles(shot, depth, from, to, origin) {
+        const g = el(shot.layers[depth], "g", {}), items = [];
+        const B = window.__bubbles;
+        for (let i = from; i < to; i++) {
+          const c = el(g, "g", {});
+          el(c, "circle", { r: "1", fill: "rgba(210,250,255,0.07)", stroke: "rgba(220,252,255,0.75)", "stroke-width": "0.16" });
+          el(c, "path", { d: "M-0.55 -0.2A0.62 0.62 0 0 1 -0.1 -0.62", fill: "none", stroke: "#fff", "stroke-width": "0.14", "stroke-linecap": "round", opacity: "0.9" });
+          items.push({ c, i });
+        }
+        movers.push({ shot, upd: (t) => items.forEach((it) => {
+          const b = B.at(it.i, t);
+          if (!b) { it.c.setAttribute("opacity", "0"); return; }
+          it.c.setAttribute("opacity", b.a.toFixed(2));
+          const o = origin(b.te, it.i);
+          it.c.setAttribute("transform", "translate(" + f1(o[0] + b.x) + " " + f1(o[1] + b.y) + ") scale(" + f1(b.r) + ")");
+        }) });
+      }
+
+      // bubbles: one pass for the whole film (A: the singer's breath, F: a column from the floor, G: the last singer); indices are per group
+      const BUB = {}, bgroups = []; let bn = 0;
+      [["A", 20, () => 0.1, (s) => Math.max(1, s.t1 - 0.5), 3], ["F", 18, (s) => s.t0, (s) => s.t1, 5], ["G", 14, (s) => s.t0, () => END - 1, 9]].forEach(([id, n, a0, b0, seed]) => {
+        const s = shotOf[id]; if (!s) return;
+        BUB[id] = [bn, bn + n]; bn += n; bgroups.push({ n, t0: a0(s), t1: b0(s), seed });
+      });
+      window.__bubbles.init({ duration: END + 0.5, groups: bgroups });
+      // ================================================================ build the seven shots
+      const COOL = SCH.pulses.filter((p) => p.kind === "cool"), GOLD = SCH.pulses.filter((p) => p.kind === "gold");
+      const pulsesOf = (id, kind) => SCH.pulses.filter((p) => p.shot === id).map((p) => p.t);
+      const FOG = "#0c3a52";
+
+      // ---- A: the hook. One singer, thin rings, the first ring carries TXT.ring.
+      if (shotOf.A) {
+        const s = makeShot("A", [0.5, 0.78, 1, 1.35]);
+        [[150, 330, 300, 6, 0.74, 0.5], [920, 220, 250, -8, 0.8, 0.5], [450, 170, 210, 4, 0.84, 0.5], [250, 1090, 330, -5, 0.66, 0.5], [760, 1190, 260, 7, 0.7, 0.5], [560, 1020, 170, 3, 0.8, 0.5]].forEach((c, i) => addWhale(s, c[5], { L: c[2], detail: 0, fog: c[4], fogColor: FOG, x: c[0], y: c[1], rot: c[3], flip: i % 2 ? -1 : 1, freq: 0.32, phase: i * 2, vx: 3 }));
+        addSchool(s, 0.78, { seed: 12, n: 26, x0: 1500, y0: 1130, vx: -80, vy: 6, spread: 190, size: 0.8, color: "#a8dbe4", opacity: 0.7 });
+        const a = addWhale(s, 1, { L: 830, detail: 2, x: 520, y: 840, rot: -13, flip: 1, vx: 2.4, vy: -0.6, id: "A1", freq: 0.46 });
+        s.main = a;
+        const em = pulsesOf("A");
+        const lab = SCH.pulses.find((p) => p.shot === "A" && p.label);
+        em.forEach((e, k) => {
+          const hp = toWorld(a, e, a.restHead);
+          addRing(s, 1, { cx: hp[0], cy: hp[1], t0: e, dur: 3.6, rmax: 820, kind: "cool", w: 2.4, ph: k * 1.3, label: lab && lab.t === e ? { text: TXT.ring, ang: -148, side: "left" } : null });
+          addRing(s, 1, { cx: hp[0], cy: hp[1], t0: e + 0.28, dur: 3.0, rmax: 640, kind: "cool", w: 1.8, ph: k * 1.3 + 2, amp: 0.7 });
+        });
+        addGlyph(s, 1, { actor: a, shape: "A", kind: "cool", size: 270, dx: -300, dy: -260, times: em });
+        addBubbles(s, 1, BUB.A[0], BUB.A[1], (te) => toWorld(a, te, a.w.local("blow")));
+        addSnow(s, 1.35, 26, 11, 1.1);
+      }
+
+      // ---- B: the choir. Every male sings the same song: same glyph, same ring, same moment.
+      if (shotOf.B) {
+        const s = makeShot("B", [0.5, 0.78, 1, 1.35]);
+        addWhale(s, 0.5, { L: 250, detail: 0, fog: 0.8, fogColor: FOG, x: 190, y: 380, rot: 5, freq: 0.3, vx: 3 });
+        addWhale(s, 0.5, { L: 210, detail: 0, fog: 0.82, fogColor: FOG, x: 910, y: 300, rot: -6, flip: -1, freq: 0.34, phase: 1, vx: -3 });
+        addWhale(s, 0.5, { L: 300, detail: 0, fog: 0.74, fogColor: FOG, x: 230, y: 1230, rot: -4, freq: 0.3, phase: 3, vx: 3 });
+        addWhale(s, 0.5, { L: 230, detail: 0, fog: 0.8, fogColor: FOG, x: 860, y: 1330, rot: 5, flip: -1, freq: 0.3, phase: 5, vx: -3 });
+        addSchool(s, 0.78, { seed: 15, n: 30, x0: -200, y0: 1290, vx: 70, vy: -4, spread: 230, size: 0.8, color: "#a8dbe4", opacity: 0.65 });
+        const w3 = addWhale(s, 0.78, { L: 430, detail: 1, fog: 0.42, fogColor: FOG, x: 810, y: 590, rot: -9, flip: 1, freq: 0.4, phase: 1.5, vx: 3 });
+        const w2 = addWhale(s, 1, { L: 560, detail: 2, fog: 0.12, fogColor: FOG, x: 310, y: 760, rot: 6, flip: -1, freq: 0.43, phase: 3.2, vx: -3, id: "B2" });
+        const w1 = addWhale(s, 1, { L: 780, detail: 2, x: 590, y: 1010, rot: -5, flip: 1, freq: 0.46, phase: 0, vx: 3, id: "B1" });
+        const em = pulsesOf("B");
+        [[w1, 700], [w2, 520], [w3, 400]].forEach(([a, rmax], wi) => {
+          const depth = a === w3 ? 0.78 : 1;
+          em.forEach((e, k) => {
+            const hp = toWorld(a, e, a.restHead);
+            addRing(s, depth, { cx: hp[0], cy: hp[1], t0: e, dur: 3.0, rmax, kind: "cool", w: 2.2, ph: k * 1.1 + wi });
+          });
+          addGlyph(s, depth, { actor: a, shape: "A", kind: "cool", size: wi === 0 ? 230 : wi === 1 ? 190 : 150, dx: wi === 1 ? 30 : -10, dy: wi === 0 ? -200 : -150, times: em });
+        });
+        addSnow(s, 1.35, 22, 21, 1.0);
+      }
+
+      // ---- C: a new tune off eastern Australia. A shelf of rock and kelp, one whale, a gold song.
+      if (shotOf.C) {
+        const s = makeShot("C", [0.5, 0.9, 1, 1.4]);
+        addWhale(s, 0.5, { L: 240, detail: 0, fog: 0.8, fogColor: FOG, x: 880, y: 430, rot: -4, freq: 0.3, vx: -3 });
+        addFloor(s, 0.9, { pts: [[-420, 1660], [-120, 1620], [120, 1600], [330, 1560], [640, 1590], [900, 1545], [1180, 1585], [1500, 1630]], top: "#1c5a6c", fill: "#0d3342", deep: "#041621", rim: "#4a9aaa", glint: "#c8faff", seed: 5, x0: -100, x1: 1180, yTop: 1580, rocks: 8 });
+        addKelp(s, 0.9, 150, 1612, 330, 3, "#12586a"); addKelp(s, 0.9, 930, 1545, 280, 4, "#17667a");
+        const a = addWhale(s, 1, { L: 700, detail: 2, x: 540, y: 960, rot: -6, flip: 1, vx: 2, id: "C1", freq: 0.45, fog: 0.04 });
+        const em = pulsesOf("C");
+        em.forEach((e, k) => {
+          const hp = toWorld(a, e, a.restHead);
+          addRing(s, 1, { cx: hp[0], cy: hp[1], t0: e, dur: 3.0, rmax: 760, kind: "gold", w: 2.6, ph: k * 1.4 });
+          addRing(s, 1, { cx: hp[0], cy: hp[1], t0: e + 0.3, dur: 2.7, rmax: 540, kind: "gold", w: 1.8, ph: k * 1.4 + 2, amp: 0.65 });
+        });
+        addGlyph(s, 1, { actor: a, shape: "B", kind: "gold", size: 260, dx: -300, dy: -240, times: em });
+        addKelp(s, 1.4, 20, 1980, 520, 8, "#0a3e4d"); addKelp(s, 1.4, 1060, 1980, 560, 9, "#0b4656");
+        addSnow(s, 1.4, 22, 31, 1.1);
+      }
+
+      // ---- D: the crossing. Three whales across the frame; a gold wave front leaves the first and each one takes it up.
+      if (shotOf.D) {
+        const s = makeShot("D", [0.5, 0.9, 1, 1.4]);
+        addFloor(s, 0.9, { pts: [[-420, 1560], [-200, 1500], [-40, 1430], [140, 1385], [320, 1440], [500, 1550], [700, 1625], [900, 1640], [1180, 1660], [1500, 1690]], top: "#1c5a6c", fill: "#0d3342", deep: "#041621", rim: "#4a9aaa", glint: "#c8faff", seed: 6, x0: -300, x1: 560, yTop: 1500, rocks: 6 });
+        addFloor(s, 0.9, { pts: [[260, 2060], [560, 1840], [700, 1700], [820, 1645], [940, 1600], [1100, 1590], [1300, 1610], [1500, 1650]], top: "#27768a", fill: "#124b57", deep: "#05222b", rim: "#6fc7c0", glint: "#ffe9b8", seed: 7, x0: 760, x1: 1260, yTop: 1600, rocks: 3, coral: 9, coralCols: ["#d9a24f", "#2fa39a", "#e07a4f", "#7bc6a4"] });
+        addKelp(s, 0.9, 70, 1470, 260, 12, "#14606f"); addKelp(s, 0.9, 190, 1395, 200, 13, "#17707f");
+        const wA = addWhale(s, 1, { L: 380, detail: 2, x: 190, y: 1010, rot: -5, flip: 1, vx: 1.5, id: "D1", freq: 0.5, fog: 0.06 });
+        const wB = addWhale(s, 1, { L: 380, detail: 2, x: 545, y: 790, rot: 4, flip: 1, vx: 1.5, id: "D2", freq: 0.5, phase: 1.5, fog: 0.06 });
+        const wC = addWhale(s, 1, { L: 380, detail: 2, x: 905, y: 1060, rot: -4, flip: 1, vx: 1.5, id: "D3", freq: 0.5, phase: 3, fog: 0.06 });
+        const frontP = SCH.pulses.find((p) => p.shot === "D" && p.front);
+        const t0 = frontP.t, trav = Math.max(1.2, Math.min(3.8, shotOf.D.t1 - t0 - 0.4));
+        const hA = toWorld(wA, t0, wA.restHead);
+        const dist = (b, t) => Math.hypot(toWorld(b, t, b.restHead)[0] - hA[0], toWorld(b, t, b.restHead)[1] - hA[1]);
+        // the wave front: a ring that grows from the first whale at the speed that reaches the last one when the line says the number
+        const reachC = dist(wC, t0 + trav);
+        const front = addRing(s, 1, { cx: hA[0], cy: hA[1], t0, dur: trav * 1.18, rmax: reachC * 1.18, kind: "gold", w: 4.6, label: { text: TXT.front, ang: 36, fixed: [540, 400] }, amp: 1, flat: true });
+        [[wA, 0], [wB, dist(wB, t0 + 0) / (reachC * 1.18 / (trav * 1.18))], [wC, reachC / (reachC * 1.18 / (trav * 1.18))]].forEach(([a, delay], wi) => {
+          for (let k = 0, e = t0 + delay + (wi ? 0 : 0.6); e < shotOf.D.t1 - 0.4; k++, e += 1.35) {
+            const hp = toWorld(a, e, a.restHead);
+            addRing(s, 1, { cx: hp[0], cy: hp[1], t0: e, dur: 2.2, rmax: 360, kind: "gold", w: 2.2, ph: k + wi, amp: 0.8 });
+          }
+          addGlyph(s, 1, { actor: a, shape: "B", kind: "gold", size: 150, dx: -10, dy: -130, times: [t0 + delay + 0.5, t0 + delay + 2.9] });
+        });
+        const names = [[TXT.placeL, 40, 1215, "start"], [TXT.placeR, 1040, 1300, "end"]];
+        names.forEach(([txt, x, y, anchor], i) => {
+          const tx = el(s.layers[1], "text", { class: "lab", x, y, "font-size": "52", "text-anchor": anchor, opacity: "0" }); tx.textContent = txt;
+          tl.fromTo(tx, { opacity: 0, y: y + 14 }, { opacity: 0.92, y: y, duration: 0.5, ease: "power4.out" }, shotOf.D.t0 + 0.5 + i * 1.6);
+        });
+        addWhale(s, 0.5, { L: 260, detail: 0, fog: 0.8, fogColor: FOG, x: 700, y: 1250, rot: 3, flip: -1, freq: 0.3, vx: -3 });
+        addSchool(s, 0.9, { seed: 31, n: 22, x0: -200, y0: 1590, vx: 70, vy: -2, spread: 150, size: 0.8, color: "#9ccfda", opacity: 0.7 });
+        addSnow(s, 1.4, 20, 41, 1.0);
+      }
+
+      // ---- E: thousands of kilometres. Open water, a bait ball crossing, a distant whale, gold arcs far too big for the frame.
+      if (shotOf.E) {
+        const s = makeShot("E", [0.5, 0.78, 1, 1.35]);
+        [[130, 520, 230, 0.84, 1], [900, 1010, 200, 0.86, -1], [520, 250, 150, 0.9, 1]].forEach((c, i) => addWhale(s, 0.5, { L: c[2], detail: 0, fog: c[3], fogColor: FOG, x: c[0], y: c[1], rot: i ? 4 : -5, flip: c[4], freq: 0.3, vx: c[4] * 3 }));
+        addWhale(s, 0.78, { L: 520, detail: 1, fog: 0.5, fogColor: FOG, x: 330, y: 1130, rot: -6, flip: 1, freq: 0.36, phase: 2, vx: 6 });
+        addWhale(s, 0.78, { L: 360, detail: 1, fog: 0.55, fogColor: FOG, x: 790, y: 470, rot: -8, flip: -1, freq: 0.36, phase: 4, vx: -5 });
+        addSchool(s, 1, { seed: 3, n: 64, x0: 40, y0: 800, vx: 118, vy: 10, spread: 340, size: 0.95, color: "#b4dde5", opacity: 0.85 });
+        addSchool(s, 0.78, { seed: 8, n: 36, x0: 1300, y0: 1010, vx: -110, vy: -6, spread: 260, size: 0.9, color: "#9ccfda", opacity: 0.75 });
+        const t0 = shotOf.E.t0;
+        for (let k = 0; k < 4; k++) addRing(s, 1, { cx: -620, cy: 900, t0: t0 + 0.1 + k * 1.05, dur: 4.6, rmax: 2000, kind: "gold", w: 4.2, ph: k * 2, amp: 1 });
+        addSnow(s, 1.35, 22, 51, 1.3);
+      }
+
+      // ---- F: listening. The head fills the frame; gold rings run IN to the ear, then the whale answers.
+      if (shotOf.F) {
+        const s = makeShot("F", [0.5, 0.78, 1, 1.4]);
+        addWhale(s, 0.5, { L: 300, detail: 0, fog: 0.8, fogColor: FOG, x: 220, y: 380, rot: 6, freq: 0.3, vx: 3 });
+        const a = addWhale(s, 1, { L: 1520, detail: 2, x: -10, y: 860, rot: -4, flip: 1, vx: 1.2, id: "F1", freq: 0.36, fog: 0.1, still: 0.55 });
+        const far = addWhale(s, 0.78, { L: 460, detail: 1, fog: 0.5, fogColor: FOG, x: 790, y: 1180, rot: 6, flip: -1, freq: 0.36, phase: 1, vx: -4 });
+        addSchool(s, 0.78, { seed: 22, n: 24, x0: 1500, y0: 560, vx: -85, vy: 5, spread: 200, size: 0.8, color: "#9ccfda", opacity: 0.7 });
+        const ear = a.w.local("eye");
+        const ps = SCH.pulses.filter((p) => p.shot === "F");
+        ps.forEach((p, k) => {
+          const dirOut = p.dir === 1;
+          const hp = toWorld(a, p.t, dirOut ? a.restHead : ear);
+          addRing(s, 1, { cx: hp[0], cy: hp[1], t0: p.t, dur: dirOut ? 2.6 : 2.6, rmax: dirOut ? 560 : 520, kind: "gold", w: dirOut ? 3.2 : 3.2, dir: dirOut ? 1 : -1, ph: k * 1.2, amp: 1 });
+          if (!dirOut) addRing(s, 1, { cx: hp[0], cy: hp[1], t0: p.t + 0.35, dur: 2.4, rmax: 400, kind: "gold", w: 2.4, dir: -1, ph: k, amp: 0.8 });
+        });
+        addBubbles(s, 1.4, BUB.F[0], BUB.F[1], (te, i) => [120 + ((i * 97) % 760), 2010]);
+        addSnow(s, 1.4, 26, 61, 1.2);
+      }
+
+      // ---- G: the last shot. Deep water, silhouettes, gold rings, a pull out.
+      if (shotOf.G) {
+        const s = makeShot("G", [0.5, 0.78, 1, 1.35]);
+        [[170, 520, 260, 0.74], [900, 420, 220, 0.78]].forEach((c, i) => addWhale(s, 0.5, { L: c[2], detail: 0, fog: c[3], fogColor: "#06202f", x: c[0], y: c[1], rot: i ? 5 : -5, flip: i ? -1 : 1, freq: 0.3, vx: i ? -3 : 3 }));
+        const w2 = addWhale(s, 0.78, { L: 420, detail: 1, fog: 0.52, fogColor: "#06202f", x: 810, y: 760, rot: -8, flip: -1, freq: 0.36, phase: 2, vx: -4 });
+        const a = addWhale(s, 1, { L: 860, detail: 2, x: 500, y: 980, rot: -7, flip: 1, vx: 3, id: "G1", freq: 0.42, fog: 0.4, fogColor: "#06202f", sun: 0.5 });
+        SCH.pulses.filter((p) => p.shot === "G").forEach((p, k) => {
+          const hp = toWorld(a, p.t, a.restHead);
+          addRing(s, 1, { cx: hp[0], cy: hp[1], t0: p.t, dur: p.last ? 4.0 : 3.2, rmax: p.last ? 940 : 760, kind: "gold", w: p.last ? 3.2 : 2.4, ph: k * 1.6 });
+          const hp2 = toWorld(w2, p.t + 0.7, w2.restHead);
+          addRing(s, 0.78, { cx: hp2[0], cy: hp2[1], t0: p.t + 0.7, dur: 2.6, rmax: 420, kind: "gold", w: 2, ph: k, amp: 0.7 });
+        });
+        addBubbles(s, 1, BUB.G[0], BUB.G[1], (te) => toWorld(a, te, a.w.local("blow")));
+        addSnow(s, 1.35, 22, 71, 1.0);
+      }
+
+      // ---------------------------------------------------------------- bottom song strip (a thin line that rises when a ring is sung)
+      const stripPath = document.getElementById("stripPath"), stripGold = document.getElementById("stripGold");
+      function updStrip(t) {
+        const x0 = 100, x1 = 980, n = 150, y0 = 1742;
+        let dc = "", dg = "";
+        for (let i = 0; i <= n; i++) {
+          const x = x0 + ((x1 - x0) * i) / n, u = i / n;
+          let aC = 0, aG = 0;
+          for (const p of SCH.pulses) {
+            const age = t - p.t; if (age < 0 || age > 3.2) continue;
+            const c = u - (0.1 + age * 0.26), env = Math.exp(-(c * c) / 0.004) * (1 - age / 3.2);
+            if (p.kind === "gold") aG += env; else aC += env;
+          }
+          const w = Math.sin(u * 160 + t * 3) * 0.6 + Math.sin(u * 61 - t * 2) * 0.4;
+          dc += (i ? "L" : "M") + f1(x) + " " + f1(y0 + w * 16 * aC);
+          dg += (i ? "L" : "M") + f1(x) + " " + f1(y0 + w * 16 * aG);
+        }
+        stripPath.setAttribute("d", dc); stripGold.setAttribute("d", dg);
+        stripGold.setAttribute("opacity", (clamp(Math.min(1, 0.001 + Math.max(0, t - shotOf.C.t0 + 0.4) * 2), 0, 1) * 0.9).toFixed(2));
+      }
+
+      // ---------------------------------------------------------------- the camera: a framing per beat, cuts between, calm moves inside
+      const mid = (id) => shotOf[id].t0;
+      // a push on the hook, a cut to a new framing per beat (one calm lean each), one pull on the payoff
+      const CAM = { B: { x: 0.02, y: 0, zoom: 1.0 }, C: { x: -0.03, y: 0.02, zoom: 1.0 }, D: { x: 0, y: 0, zoom: 1.0 }, E: { x: 0, y: 0, zoom: 1.0 }, F: { x: 0.12, y: 0.02, zoom: 1.04 }, G: { x: 0, y: 0, zoom: 1.03 } };
+      rig.shot(0, { x: 0, y: 0, zoom: 1, dur: 0 }).push(0, { zoom: 1.08, x: 0.02, y: 0.015, dur: Math.min(2.6, shotOf.A.t1), name: "hook" });
+      SCH.shots.slice(1).forEach((s) => {
+        const c = rig.cut(s.t0, Object.assign({ name: s.id }, CAM[s.id]));
+        if (s.id === "G") c.pull(s.t0 + 0.9, { zoom: 0.96, dur: Math.max(0.5, END - s.t0 - 0.9 + 0.5) });
+      });
+      rig.fill(0, END).mount();
+
+      // ---------------------------------------------------------------- captions: Playfair italic, ivory, words arrive out of a blur
+      const groups = vfrey.captions("#captions", { style: "plain", font: '"Playfair Display", Georgia, serif', size: 74, color: "#eaf4f7", maxWords: 3, maxChars: 20, align: "center" });
+      (groups || []).forEach((grp, i) => grp.words.forEach((w, k) => {
+        const span = document.getElementById("vf" + 1 + "-w-" + i + "-" + k) || document.querySelector("#captions .vf-w");
+        if (!span || !w) return;
+        tl.fromTo(span, { filter: "blur(5px)" }, { filter: "blur(0px)", duration: 0.3, ease: "power2.out" }, w.start);
+      }));
+
+      // ---------------------------------------------------------------- one frame
+      let lastShot = null;
+      vfrey.onFrame((t) => {
+        let id = "A";
+        for (const s of SCH.shots) if (t >= s.t0 - 1e-6) id = s.id;
+        drawWater(t, id);
+        const cv = rig.layerAt(t, 0.25);
+        const gl = document.getElementById("gl");
+        gl.style.transform = "scale(" + cv.scale.toFixed(5) + ") rotate(" + cv.rotate.toFixed(3) + "deg) translate(" + cv.x.toFixed(2) + "px, " + cv.y.toFixed(2) + "px)";
+        const active = (o) => o.shot.id === id;
+        actors.forEach((a) => { if (active(a)) placeActor(a, t); });
+        rings.forEach((r) => { if (active(r)) updRing(r, t); });
+        glyphs.forEach((G) => { if (active(G)) updGlyph(G, t); });
+        movers.forEach((m) => { if (active(m)) m.upd(t); });
+        updStrip(t);
+      });
+    </script>
+  </body>
+</html>

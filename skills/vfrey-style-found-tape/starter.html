@@ -1,0 +1,161 @@
+<!doctype html>
+<!-- vfrey style rules: change the hero picture on every script line and finish before the line ends (no hold past 3 s); the only numeral on a frame is the one that line says (no count-up through other values); frame 0 already shows a whole word and a picture of the first noun (nothing still entering). -->
+<!-- vfrey-demo (vfrey-style-found-tape): ["TAPE 7", "NOV.07 1996", "9:47 PM", "2:47 AM", "[KNOCKING]", "LAMP", "ON.", "LOCAL BULLETIN", "ALDER COUNTY NIGHT WATCH", "STAY", "INSIDE.", "KEEP YOUR LAMP LIT.", "A TALL FIGURE SEEN ON ALDER ROAD   +++   DO NOT ANSWER THE DOOR   +++"] -->
+<!-- vfrey-keep (vfrey-style-found-tape): ["PLAY", "REC", "SP", "TRACKING", "D.ZOOM"] -->
+<!-- Found Tape: a found VHS tape, drawn. A moss-gray infrared night, a camcorder on-screen display, a tape layer (colour bleed, tracking tears,
+     a rolling noise band, head-switch line, grain, scanlines) and one staged drawn shot per script line (ft-scenes.js); the world is in ft-art.js,
+     the tape layer in ft-vhs.js. Original fiction. -->
+<html lang="en" style="height:100%">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+    <script src="vfrey/gsap.min.js"></script>
+    <script src="vfrey/vfrey.js"></script>
+    <script src="vfrey/motion.js"></script>
+    <script src="ft-font.js"></script>
+    <script src="ft-base.js"></script>
+    <script src="ft-art.js"></script>
+    <script src="ft-vhs.js"></script>
+    <script src="ft-scenes.js"></script>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0b0e0c; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0b0e0c; color: #f4f4f0; font-family: "JetBrains Mono", "Liberation Mono", monospace; }
+      #cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+      #world { position: absolute; inset: 0; pointer-events: none; }
+      #fontload { position: absolute; left: -9999px; top: 0; font-size: 20px; }
+      #capplate { position: absolute; background: #000; opacity: 0; }
+      #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+      #captions .vf-w { font-weight: 800; letter-spacing: 0; color: #f4f4f0; padding: 0 0.1em; text-shadow: 1.5px 0 0 rgba(255, 64, 64, 0.55), -1.5px 0 0 rgba(64, 200, 255, 0.5); }
+      #captions .vf-w.on { color: #f2e7a0; }
+      #sfx { position: absolute; left: 0; right: 0; opacity: 0; text-align: center; }
+      #sfx span { display: inline-block; background: #000; color: #f4f4f0; font-weight: 800; padding: 6px 20px; text-shadow: 1.5px 0 0 rgba(255, 64, 64, 0.55), -1.5px 0 0 rgba(64, 200, 255, 0.5); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0">
+      <canvas id="cv"></canvas>
+      <div id="world"><div class="layer" data-depth="1" style="position:absolute;inset:0"></div></div>
+      <div id="capplate"></div>
+      <div id="captions"></div>
+      <div id="sfx" data-vfrey-style-element><span></span></div>
+      <div id="fontload"><span style="font-family:'VT323'">tape</span><span style="font-family:'Baloo 2'">tape</span><span style="font-family:'JetBrains Mono';font-weight:800">tape</span></div>
+    </div>
+    <script>
+      // ---------------------------------------------------------------- CFG: the only block to edit. One shot per script line, in this order.
+      //   type: field (wide, the place), porch (digital zoom in on a lamp and door), hall (an interior wall: note, switch, scratch tally),
+      //         bulb (the lamp's close-up: it dies), attic (digital zoom to the window: it lights, a figure, a tear), bulletin (the blue card),
+      //         doorway (the figure in the lit door), knock (the tail: door shut, window lit, knocks). clock: eve or late (the OSD time). rec: OSD shows REC.
+      //   cue: a word of the shot's own line (a regex source) that a beat is tied to: count (the tally strokes), out (the bulb dies), lit (the window lights).
+      //   lamp: 0 or 1 overrides the lamp for that shot.
+      const CFG = {
+        tape: "TAPE 7", date: "NOV.07 1996", clocks: { eve: "9:47 PM", late: "2:47 AM" }, sfx: "[KNOCKING]",
+        note: ["LAMP", "ON."], tally: 19,
+        bulletin: { title: "LOCAL BULLETIN", sub: "ALDER COUNTY NIGHT WATCH", cmd1: "STAY", cmd2: "INSIDE.", detail: "KEEP YOUR LAMP LIT.", band: "A TALL FIGURE SEEN ON ALDER ROAD   +++   DO NOT ANSWER THE DOOR   +++" },
+        shots: [
+          { type: "field", clock: "eve" }, { type: "porch", clock: "eve" }, { type: "hall", clock: "eve", cue: { count: "nineteen" } }, { type: "bulb", clock: "eve", cue: { out: "^out" } },
+          { type: "attic", clock: "late", cue: { lit: "^lit$" } }, { type: "bulletin" }, { type: "doorway", clock: "late", rec: true }, { type: "knock", clock: "late", rec: true }
+        ]
+      };
+      // vfrey-demo and vfrey-keep: see the comment at the top of this file.
+
+      const T = vfrey.timing, W = vfrey.frame.width, H = vfrey.frame.height, END = T.durationSec, K = W / 720;
+      const F = window.FT, FS = window.FTS, V = window.FTV, clamp = F.clamp, smooth = F.smooth, hash = F.hash;
+      FS.cfg = CFG;
+      const cv = document.getElementById("cv"); cv.width = W; cv.height = H; const cx = cv.getContext("2d");
+      const SC = document.createElement("canvas"); SC.width = W; SC.height = H; const sc = SC.getContext("2d");
+      V.setup(K, W, H);
+
+      // ---------------------------------------------------------------- shot times: one cut on each line start (a hair early); the last line may be "Listen. . . ." so the knock shot has silence after it
+      const NL = T.lines.length, ST = [];
+      for (let i = 0; i < NL; i++) ST.push(i === 0 ? 0 : Math.max(T.lines[i].start - 0.12, ST[i - 1] + 1.0));
+      const NS = Math.min(NL, CFG.shots.length), SHOTS = CFG.shots.slice(0, NS);
+      const shotOf = (t) => { let k = 0; for (let i = 0; i < NS; i++) if (t >= ST[i]) k = i; return k; };
+      const wordAt = (re, line) => { const ws = (T.words || []).filter((w) => w.start >= T.lines[line].start - 0.05 && w.start <= T.lines[line].end + 0.05); const w = ws.find((x) => re.test(String(x.text))); return w ? w.start : null; };
+      // per-shot cue times, relative to the shot start
+      const XS = SHOTS.map((s, i) => {
+        const x = { count: 0.6, out: 2.4, lit: 2.0, stay: 0.55 }, cu = s.cue || {};
+        Object.keys(cu).forEach((k) => { const w = wordAt(new RegExp(cu[k], "i"), i); if (w != null) x[k] = Math.max(0.2, w - ST[i] - (k === "count" ? 0.1 : 0.05)); });
+        x.empty = x.lit + 1.2; return x;
+      });
+      const typeAt = (i) => (SHOTS[i] ? SHOTS[i].type : "");
+
+      // ---------------------------------------------------------------- tape glitches (absolute times): { t0, t1, tear (0..1), label, flash }
+      const GL = [];
+      SHOTS.forEach((s, i) => {
+        const x = XS[i];
+        if (s.type === "bulb") GL.push({ t0: ST[i] + x.out + 0.3, t1: ST[i] + x.out + 0.75, tear: 0.9, label: true });
+        if (s.type === "attic") GL.push({ t0: ST[i] + x.lit + 0.8, t1: ST[i] + x.lit + 1.2, tear: 1.0, label: true });
+        if (s.type === "bulletin") GL.push({ t0: ST[i], t1: ST[i] + 0.12, tear: 0.7, flash: 0.85 });
+        if (typeAt(i - 1) === "bulletin") GL.push({ t0: ST[i], t1: ST[i] + 0.2, tear: 0.5, flash: 0.5 });
+        if (s.type === "knock") GL.push({ t0: ST[i] + 2.8, t1: ST[i] + 3.2, tear: 0.5 });
+      });
+      const glitchAt = (t) => { for (const g of GL) if (t >= g.t0 && t < g.t1) return g; return null; };
+
+      // ---------------------------------------------------------------- the on-screen display (camcorder): drawn on the canvas so the tape layer touches it.
+      // The clock shows hours and minutes only (every number on screen must be one the voice says); the second is a ten-cell ruler that steps once a second.
+      const VT = '"VT323", "JetBrains Mono", monospace';
+      function osdText(s, x, y, size, align, col) {
+        cx.save(); cx.setTransform(K, 0, 0, K, 0, 0); cx.font = size + "px " + VT; cx.textAlign = align || "left"; cx.textBaseline = "alphabetic"; cx.lineJoin = "round";
+        cx.fillStyle = "rgba(255,60,60,0.5)"; cx.fillText(s, x + 2.2, y); cx.fillStyle = "rgba(60,210,255,0.45)"; cx.fillText(s, x - 2.2, y);
+        cx.strokeStyle = "rgba(0,0,0,0.9)"; cx.lineWidth = 6; cx.strokeText(s, x, y); cx.fillStyle = col || "#f4f4f0"; cx.fillText(s, x, y); cx.restore();
+      }
+      function clockStr(t, s) { const str = CFG.clocks[s.clock || "eve"], colon = Math.floor(t) % 2 === 0 ? ":" : " "; return str.replace(":", colon); }
+      function osd(t, shot, info, gl) {
+        const s = SHOTS[shot]; if (s.type === "bulletin") return;
+        const last = shot === NS - 1 && s.type === "knock", p0 = t - ST[shot];
+        if (s.rec) { if (Math.floor(t * 1.6) % 2 === 0 && !(last && p0 > 3.4)) { cx.save(); cx.setTransform(K, 0, 0, K, 0, 0); cx.fillStyle = "#e02020"; cx.beginPath(); cx.arc(70, 168, 15, 0, 6.283); cx.fill(); cx.restore(); } osdText("REC", 96, 186, 56); }
+        else { cx.save(); cx.setTransform(K, 0, 0, K, 0, 0); cx.beginPath(); cx.moveTo(52, 142); cx.lineTo(52, 190); cx.lineTo(90, 166); cx.closePath(); cx.lineWidth = 6; cx.strokeStyle = "rgba(0,0,0,0.9)"; cx.stroke(); cx.fillStyle = "#f4f4f0"; cx.fill(); cx.restore(); osdText("PLAY", 104, 188, 56); }
+        osdText(CFG.tape, 50, 238, 52); osdText("SP", 640, 188, 56, "right");
+        if (info.zoom > 1.05 && (info.since == null || info.since < 1.7)) { const n = Math.round(info.zoom); osdText("D.ZOOM x" + n, 50, 292, 48);
+          cx.save(); cx.setTransform(K, 0, 0, K, 0, 0); cx.fillStyle = "rgba(0,0,0,0.85)"; cx.fillRect(50, 308, 210, 16); cx.fillStyle = "#f4f4f0"; cx.fillRect(53, 311, 204 * clamp((info.zoom - 1) / 5, 0, 1), 10); cx.restore(); }
+        // the clock and date: right aligned, above the caption band; the last second of the film smears and fails
+        let cs = clockStr(t, s);
+        if (last && p0 > 2.7) { const q = Math.floor(t * 14), junk = "#?/$%@&"; cs = cs.split("").map((ch, i) => (/\d/.test(ch) && hash(i, q) > 0.5 ? junk[Math.floor(hash(i + 3, q) * junk.length)] : ch)).join(""); }
+        osdText(cs, 640, 722, 54, "right");
+        { const sec = Math.floor(t) % 10, dead = last && p0 > 2.7; cx.save(); cx.setTransform(K, 0, 0, K, 0, 0); for (let i = 0; i < 10; i++) { cx.fillStyle = "rgba(0,0,0,0.85)"; cx.fillRect(488 + i * 15.5 - 2, 730, 14, 14); cx.fillStyle = (!dead && i <= sec) ? "#f4f4f0" : "rgba(244,244,240,0.28)"; cx.fillRect(488 + i * 15.5, 732, 10, 10); } cx.restore(); }
+        osdText(CFG.date, 640, 784, 50, "right");
+        if (gl && gl.label) { osdText("TRACKING", 50, 690, 54); cx.save(); cx.setTransform(K, 0, 0, K, 0, 0); cx.fillStyle = "#f4f4f0"; for (let i = 0; i < 12; i++) cx.fillRect(52 + i * 17, 708, 11, 8); cx.restore(); }
+      }
+
+      // ---------------------------------------------------------------- captions: the tape's own subtitles, white on a black box that hugs the line
+      const cb = vfrey.captionBox; const plate = document.getElementById("capplate"), capsEl = document.getElementById("captions"), sfx = document.getElementById("sfx");
+      const groups = vfrey.captions("#captions", { style: "plain", font: '"JetBrains Mono", "Liberation Mono", monospace', size: 52 * K, color: "#f4f4f0", maxWords: 3, maxChars: 16, align: "center" });
+      const CG = groups || [];
+      // words that are only punctuation (the pause dots after the last word) get no box and no text
+      CG.forEach((g, i) => g.words.forEach((w, k) => { if (/^[.\s]+$/.test(String(w.text))) { const sp = document.getElementById("vf1-w-" + i + "-" + k); if (sp) sp.style.display = "none"; } }));
+      sfx.style.top = (cb.top + cb.height / 2 - 40 * K / 1.5) + "px"; sfx.style.fontSize = 52 * K + "px";
+      const root = document.getElementById("root"); sfx.firstChild.textContent = CFG.sfx;
+      function placePlate(g, t) {
+        const live = t >= g.start - 0.04 && t < g.end; if (!live) { plate.style.opacity = 0; return; }
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, rr = root.getBoundingClientRect();
+        g.words.forEach((w, k) => { const sp = document.getElementById("vf1-w-" + CG.indexOf(g) + "-" + k); if (!sp) return; const b = sp.getBoundingClientRect(); if (b.width === 0) return; x0 = Math.min(x0, b.left); x1 = Math.max(x1, b.right); y0 = Math.min(y0, b.top); y1 = Math.max(y1, b.bottom); });
+        if (x1 < x0) { plate.style.opacity = 0; return; }
+        const px = 16 * K / 1.5, py = 6 * K / 1.5; plate.style.left = (x0 - rr.left - px) + "px"; plate.style.top = (y0 - rr.top - py) + "px"; plate.style.width = (x1 - x0 + 2 * px) + "px"; plate.style.height = (y1 - y0 + 2 * py) + "px"; plate.style.opacity = 1;
+      }
+
+      // ---------------------------------------------------------------- the rig is locked: every shot is drawn, the rig gives the checks one cut per line
+      const rig = vfMotion.rig({ world: "#world" });
+      rig.shot(0, { x: 0, y: 0, zoom: 1, dur: 0 });
+      ST.slice(1, NS).forEach((s, i) => rig.cut(s, { x: 0, y: 0, zoom: 1.0, name: "s" + (i + 1) }));
+      rig.fill(0, END, { rate: 0 }).mount();
+
+      vfrey.onFrame((t) => {
+        const shot = shotOf(t), p = t - ST[shot], gl = glitchAt(t);
+        sc.setTransform(K, 0, 0, K, 0, 0); sc.globalCompositeOperation = "source-over"; sc.globalAlpha = 1; sc.filter = "none"; sc.fillStyle = "#0b0e0c"; sc.fillRect(0, 0, 720, 1280);
+        let info = { zoom: 1 };
+        try { info = FS.TYPES[SHOTS[shot].type].draw(sc, p, t, XS[shot], SHOTS[shot]) || info; } catch (e) { document.title = "ERR " + shot + " " + e.message + " " + (e.stack || "").split("\n")[1]; sc.setTransform(1, 0, 0, 1, 0, 0); sc.fillStyle = "#fff"; sc.font = "24px sans-serif"; sc.fillText(document.title, 10, 60); }
+        const lastShot = shot === NS - 1 && SHOTS[shot].type === "knock", bul = SHOTS[shot].type === "bulletin", noise = lastShot ? 0.22 * smooth(p, 1.0, 3.6) : (bul ? 0.3 : 0.0);
+        const o = { tear: gl ? gl.tear : 0, noise: noise, blur: info.step === true, bright: gl && gl.flash ? gl.flash * (1 - (t - gl.t0) / (gl.t1 - gl.t0)) : 0, band: true };
+        V.compose(cx, SC, t, o);
+        osd(t, shot, info, gl);
+        V.finish(cx, t, o);
+        // DOM text: captions jitter with the tape when it tears; the plate follows the line
+        const jit = gl && gl.tear > 0.2 ? (hash(Math.floor(t * 30), 8) - 0.5) * 26 * gl.tear : 0;
+        capsEl.style.transform = "translateX(" + jit.toFixed(1) + "px)";
+        for (const g of CG) if (t >= g.start - 0.04 && t < g.end) { placePlate(g, t); plate.style.transform = "translateX(" + jit.toFixed(1) + "px)"; break; }
+        if (!CG.some((g) => t >= g.start - 0.04 && t < g.end)) plate.style.opacity = 0;
+        const kn = lastShot && p > 1.4 ? 1 : 0; sfx.style.opacity = kn; sfx.style.transform = "translateX(" + (kn && gl ? jit : 0) + "px)";
+      });
+    </script>
+  </body>
+</html>
