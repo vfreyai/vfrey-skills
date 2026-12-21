@@ -3,7 +3,7 @@ name: vfrey-physics
 description: "Use when a vfrey video needs things that fall, bounce, collide, stack, roll, swing, pile up or break (dice, balls, blocks, confetti, falling letters, dominoes, a toy that tumbles), or the person mentions physics or Rapier. Teaches how to run Rapier 2D or 3D so every rendered frame is the same on every run: bake the simulation once, look it up by time. Not for plain 3D camera moves, orbits or tweened animation without physics."
 allowed-tools: Bash Read Write
 version: 1.0.0
-license: Proprietary
+license: Apache-2.0
 metadata:
   product: vfrey
   category: technique

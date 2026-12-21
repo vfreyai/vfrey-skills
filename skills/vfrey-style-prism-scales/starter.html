@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- vfrey style rules: change the hero picture on every script line and finish before the line ends (no hold past 3 s); the only numeral on a frame is the one that line says (no count-up through other values); frame 0 already shows a whole word and a picture of the first noun (nothing still entering). -->
+<!-- vfrey-demo (vfrey-style-prism-scales): the example film's own words and numbers. Replace every one with words and figures from your script, or remove it, before you render: vfrey rejects a video that still shows one and lists them all.
+     ["GLINFO"] -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+<script src="vfrey/gsap.min.js"></script>
+<script src="vfrey/vfrey.js"></script>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #03060a; }
+  #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #03060a; }
+  #gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .chip { position: absolute; left: 50%; top: 8.5%; transform: translateX(-50%); background: rgba(6,10,22,0.74); border: 3px solid rgba(190,215,255,0.55); border-radius: 36px; padding: 18px 40px 22px; text-align: center; opacity: 0; white-space: nowrap; }
+  .chip .num { font: 900 150px "Playfair Display", serif; color: #FFFFFF; line-height: 1.05; }
+  .chip .num b { font-weight: 900; }
+  .chip .lab { font: 700 60px "Playfair Display", serif; color: #BFD6FF; margin: 0 12px; }
+  .chip .dots { margin-top: 10px; line-height: 0; }
+  .chip .dots i { display: inline-block; width: 30px; height: 30px; border-radius: 50%; margin: 5px 6px; border: 3px solid rgba(190,215,255,0.8); box-sizing: border-box; }
+  .chip .dots i.on { background: #FF7A52; border-color: #FFC2A8; }
+  .chip .sub { font: 700 58px "Playfair Display", serif; color: #E8F0FF; margin-bottom: 2px; }
+  #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0">
+  <canvas id="gl"></canvas>
+  <div id="captions"></div>
+</div>
+<script>
+  const tl = vfrey.timeline();
+  vfrey.captions("#captions", { style: "box", font: '"Playfair Display", serif', size: 92, color: "#F4F8FF", highlight: "#DCEBFF", highlightText: "#0E1A3A", plate: "line", plateColor: "rgba(6,10,24,0.82)", maxWords: 3, maxChars: 16 });
+</script>
+<script src="cfg.js"></script>
+<script src="scene.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+ "title": "A journey begins beneath your feet",
+ "hook": "A journey of a thousand Chinese miles begins beneath your feet.",
+ "lines": [
+  "A journey of a thousand Chinese miles begins beneath your feet.",
+  "It comes from the Tao Te Ching, a book that tradition credits to Lao Tzu.",
+  "In chapter 64, a tree you can barely hug grows from a tiny sprout.",
+  "A tower nine storeys high rises from a heap of earth.",
+  "And a road of a thousand miles starts under one pair of feet.",
+  "The Chinese mile is shorter than ours, and the original says feet, not a single step.",
+  "Lao Tzu, Tao Te Ching, chapter 64."
+ ],
+ "hashtags": [
+  "#laozi",
+  "#taoteching",
+  "#inkwash"
+ ],
+ "lineGap": 0.5,
+ "voice": "kokoro:bm_george",
+ "voiceSpeed": 1.0,
+ "credit": "Source: Tao Te Ching, chapter 64 (Wang Bi text), attributed to Laozi; Legge 1891 and Lau 1963 translations.",
+ "captions": {
+  "position": "bottom"
+ }
+}

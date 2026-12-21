@@ -3,7 +3,7 @@ name: vfrey-style-post-comments
 description: "Use when the chosen video style is Post and comments (vfrey-style-post-comments), or the person asks for a Reddit story, a Threads post with replies, 'read this thread', an AskReddit-style answers video or a post-and-comments short. Teaches how to source one public post and its top comments through vfrey only (never a logged-in scrape), credit the poster on screen and in the description, and build, animate and score clean post and comment cards read out with captions in a vfrey HTML scene, for any topic."
 allowed-tools: Bash Read Write
 version: 1.0.0
-license: Proprietary
+license: Apache-2.0
 metadata:
   product: vfrey
   category: style

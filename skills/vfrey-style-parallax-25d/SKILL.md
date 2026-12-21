@@ -3,7 +3,7 @@ name: vfrey-style-parallax-25d
 description: "Use when the chosen video style is 2.5D Diorama (vfrey-style-parallax-25d), or the person asks for a 2.5D, pixel diorama, 'pixel sprites in a 3D world', tilt-shift miniature, 'like a modern pixel-art role-playing game' or lit miniature town look. Teaches how to build that look in a vfrey HTML scene for any topic with the shipped WebGL toolkit (no packages): a real 3D stage of boxes, roofs and props with pixel-art textures, flat pixel sprites only for characters, one low warm sun with soft shadow maps against cool shade, tilt-shift depth of field, bloom, haze, dust, a perspective camera with one slow move, captions on a flat card and a generated music bed."
 allowed-tools: Bash Read Write
 version: 2.0.0
-license: Proprietary
+license: Apache-2.0
 metadata:
   product: vfrey
   category: style

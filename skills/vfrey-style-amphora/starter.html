@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- vfrey style rules: change the hero picture on every script line and finish before the line ends (no hold past 3 s); the only numeral on a frame is the one that line says (no count-up through other values); frame 0 already shows a whole word and a picture of the first noun (nothing still entering). -->
+<!-- vfrey-demo (vfrey-style-amphora): the example film's own words and numbers. Replace every one with words and figures from your script, or remove it, before you render: vfrey rejects a video that still shows one and lists them all.
+     ["BLACK-FIGURE AMPHORA", "MYTHS ON CLAY", "Fourteen", "King", "Among", "Ariadne", "Then", "Minotaur", "Theseus"] -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+<script src="vfrey/gsap.min.js"></script>
+<script src="vfrey/vfrey.js"></script>
+<script src="vfrey/motion.js"></script>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #080604; }
+  #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #080604; font-family: "Playfair Display", Georgia, serif; color: #ede3d0; }
+  #world { position: absolute; inset: 0; }
+  #gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 38%, rgba(0,0,0,0) 48%, rgba(4,3,2,0.62) 100%); pointer-events: none; }
+  #grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.075; mix-blend-mode: overlay; pointer-events: none; image-rendering: auto; }
+  #title { position: absolute; left: 60px; right: 60px; top: var(--vf-safe-top); text-align: center; opacity: 0; }
+  #title .t1 { font-weight: 700; font-size: 66px; letter-spacing: 0.1em; line-height: 1.12; color: #f1e6cf; text-shadow: 0 3px 22px rgba(0,0,0,0.9); padding: 0 40px; }
+  #title .rule { width: 520px; height: 3px; margin: 20px auto 18px; background: linear-gradient(90deg, rgba(232,162,122,0), #e8a27a, rgba(232,162,122,0)); }
+  #title .t2 { font-weight: 600; font-size: 52px; letter-spacing: 0.14em; color: #e8a27a; text-shadow: 0 2px 14px rgba(0,0,0,0.9); }
+  #capplate { position: absolute; opacity: 0; background: rgba(9,6,4,0.78); border-top: 2px solid rgba(232,162,122,0.55); border-bottom: 2px solid rgba(232,162,122,0.55); }
+  #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+  #captions .vf-w { font-weight: 700; letter-spacing: 0.02em; color: #e9dfc9; text-shadow: 0 2px 0 rgba(10,6,3,0.7); padding: 0 6px; text-transform: uppercase; }
+  #captions .vf-w.on { color: #ffffff; }
+  #captions .vf-w[data-k] { color: #f0a67a; }
+  #captions .vf-w.on[data-k] { color: #ffbd94; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0">
+  <div id="world"><canvas id="gl"></canvas></div>
+  <canvas id="grain" width="270" height="480"></canvas>
+  <div id="vig"></div>
+  <div id="title"><div class="t1"></div><div class="rule"></div><div class="t2"></div></div>
+  <div id="capplate"></div>
+  <div id="captions"></div>
+</div>
+<script>
+  const tl = vfrey.timeline();
+  const KEYS = ["maze", "monster", "Minotaur", "labyrinth", "Theseus", "Ariadne", "thread", "door", "fists", "out", "killed"];
+  const KEYRE = new RegExp("^(" + KEYS.join("|") + ")$", "i");
+  const cb = vfrey.captionBox, plate = document.getElementById("capplate");
+  plate.style.left = "0px"; plate.style.right = "0px"; plate.style.top = (cb.top + cb.height - 150) + "px"; plate.style.height = "166px";
+  const groups = vfrey.captions("#captions", { style: "plain", font: '"Playfair Display", Georgia, serif', size: 72, color: "#ffffff", maxWords: 3, maxChars: 16, align: "center" });
+  (groups || []).forEach((grp, i) => grp.words.forEach((w, k) => { const span = document.getElementById("vf1-w-" + i + "-" + k); if (!span || !w) return; const clean = String(w.text).replace(/[^\w\-]/g, ""); if (KEYRE.test(clean)) span.setAttribute("data-k", "1"); }));
+  vfrey.onFrame((t) => { const live = (groups || []).some((g) => t >= g.start - 0.04 && t < g.end); plate.style.opacity = live ? 1 : 0; });
+  const rig = vfMotion.rig({ world: "#world" });
+  rig.shot(0, { x: 0, y: 0, zoom: 1, dur: 0 });
+  rig.fill(0, vfrey.timing.durationSec, { rate: 0 }).mount();
+</script>
+<script src="scene3d.js"></script>
+</body>
+</html>

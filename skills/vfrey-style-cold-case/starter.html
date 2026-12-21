@@ -1,0 +1,786 @@
+<!doctype html>
+<!-- vfrey style rules: change the hero picture on every script line and finish before the line ends (no hold past 3 s); the only numeral on a frame is the one that line says (no count-up through other values); frame 0 already shows a whole word and a picture of the first noun (nothing still entering). -->
+<!-- Cold Case (vfrey-style-cold-case): a case file told over one lit, painted storm seascape. A drawn, detailed object sits among the waves in rain and mist;
+     clues are circled and typed in monospace; one lightning flash and a red ink stamp close it. -->
+<!-- vfrey-demo (vfrey-style-cold-case): the example film's own words and numbers. Replace every one with words and figures from your script, or remove it, before you render: vfrey rejects a video that still shows one and lists them all.
+     ["ABCDEFGH", "JetBrains Mono", "AZORES / PORTUGAL", "MARY CELESTE / 1872", "25 NOV 1872", "EMPTY", "INTACT", "SEAWORTHY", "GONE", "MISSING", "SHIP'S LOG", "UNSOLVED", "OFF SANTA MARIA", "Google Sans Flex", ", fill: k % 2 ?", "M-170,-86 Q40,-80 302,-102 L350,-108", "M-308,-112 L-170,-112 L-170,-86", ", fill, stroke:", "BOUND FOR GENOA", "NEW YORK", "GENOA", "ATLANTIC", "BRIGANTINE MARY CELESTE", "ABOARD -", "FAMILY", "CREW", "L860,1420 L-140,1420 Z", "M-70,-30 L-150,-70 M0,70 L60,-82", "LAST LOG", "FOUND"] -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+    <script src="vfrey/gsap.min.js"></script>
+    <script src="vfrey/vfrey.js"></script>
+    <script src="vfrey/motion.js"></script>
+    <script src="schedule.js"></script>
+    <script src="rope.js"></script>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #07090c; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #07090c; color: #f2f4f5; }
+      #world, .lay { position: absolute; inset: 0; }
+      .cv { position: absolute; left: -10%; top: -10%; width: 120%; height: 120%; }
+      #shipsvg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+      #hud, #fxsvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+      #flash { position: absolute; inset: 0; background: #b9c8d6; opacity: 0; }
+      #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+      #captions .vf-w { padding: 0 5px; font-weight: 800; letter-spacing: 0.005em; color: #98a4ae; -webkit-text-stroke: 11px #05080b; paint-order: stroke fill; text-shadow: 0 4px 0 #05080b; }
+      #captions .vf-w[data-k] { color: #c98a28; }
+      #captions .vf-w.on { color: #ffffff; transform: translateY(-3px); }
+      #captions .vf-w.on[data-k] { color: #f2a93b; }
+      .mono { font-family: "JetBrains Mono", monospace; font-weight: 500; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0">
+      <div id="world">
+        <canvas class="cv lay" id="sky" data-depth="0.5"></canvas>
+        <canvas class="cv lay" id="seaB" data-depth="0.85"></canvas>
+        <div class="lay" id="shipHost" data-depth="1"><svg id="shipsvg" viewBox="0 0 720 1280"></svg></div>
+        <canvas class="cv lay" id="seaF" data-depth="1.1"></canvas>
+        <div class="lay" id="fgHost" data-depth="1.25"><svg id="fgsvg" viewBox="0 0 720 1280" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"></svg></div>
+      </div>
+      <svg id="scn" viewBox="0 0 720 1280" style="position:absolute;inset:0;width:100%;height:100%;overflow:hidden"></svg>
+      <canvas id="rain" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+      <svg id="fxsvg" viewBox="0 0 720 1280"></svg>
+      <div id="flash"></div>
+      <svg id="hud" viewBox="0 0 720 1280"></svg>
+      <canvas id="stampc" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+      <div id="captions"></div>
+    </div>
+    <script>
+      const tl = vfrey.timeline();
+      const T = vfrey.timing, W = vfrey.frame.width, H = vfrey.frame.height, END = T.durationSec, K = W / 720, TAU = Math.PI * 2;
+      const CFG = /*CC_CFG*/{"events": {"route": [1, "^bound$", -0.3], "ny": [1, "^York$", -0.05], "gn": [1, "^Genoa\\.?$", -0.05], "roster": [2, "^people$", -0.35], "r1": [2, "^captain,?$", 0.0], "r2": [2, "^family$", -0.05], "r3": [2, "^seven$", 0.0], "cargo": [3, "^cargo$", 0.0], "sound": [3, "^seaworthy\\.?$", -0.1], "boat": [4, "^lifeboat$", -0.1], "nobody": [0, "^nobody$", -0.1], "inst": [5, "^instruments$", -0.1], "pap": [5, "^papers$", -0.1], "mapin": [6, "^last$", -0.1], "logp": [6, "^November$", -0.05], "miles": [6, "^400$", -0.05], "flash": [7, "^was$", -0.1], "stamp": [7, "^seen$", -0.05]}, "keys": ["^nobody$", "^deck\\.?$", "^Celeste,?$", "^seven$", "^intact,?$", "^gone\\.?$", "^missing\\.?$", "^away\\.?$", "^again\\.?$"], "year": "1872.", "coord": "AZORES / PORTUGAL", "close": "MARY CELESTE / 1872", "logt": "25 NOV 1872", "dist": "NEARLY 400|NAUTICAL MILES", "clues": [{"at": "nobody", "until": ["shot", "A", -0.2], "a": [-190, -146, 50], "lp": [44, 372], "label": ["DECK - ", "EMPTY"], "seed": 3}, {"at": "cargo", "until": ["shot", "hold", -0.05], "scene": "hold", "a": [360, 740, 132], "lp": [60, 330], "label": ["CARGO - ", "INTACT"], "seed": 5}, {"at": "sound", "until": ["shot", "hold", -0.05], "scene": "hold", "a": [580, 640, 78], "lp": [270, 170], "label": ["HULL - ", "SEAWORTHY"], "seed": 8}, {"at": "boat", "until": ["shot", "davits", -0.05], "scene": "davits", "a": [360, 600, 190], "lp": [90, 235], "label": ["LIFEBOAT - ", "GONE"], "seed": 11}, {"at": "inst", "until": ["shot", "cabin", -0.05], "scene": "cabin", "a": [320, 845, 170], "lp": [40, 570], "label": ["INSTRUMENTS - ", "MISSING"], "seed": 13}, {"at": "pap", "until": ["shot", "cabin", -0.05], "scene": "cabin", "a": [520, 1005, 112], "lp": [230, 1135], "label": ["PAPERS - ", "MISSING"], "seed": 17}], "head": "SHIP'S LOG", "stamp": ["UNSOLVED", ""], "place": "OFF SANTA MARIA", "plan": ["ship", "route", "roster", "hold", "davits", "cabin", "log", "ship"]}/*END*/;
+      const SCH = CC_schedule.build(T, CFG), EV = SCH.ev;
+      const shotOf = {}; SCH.shots.forEach((s) => (shotOf[s.id] = s));
+      const PLAN = CFG.plan || ["ship", "route", "roster", "hold", "davits", "cabin", "log", "ship"], SH1 = SCH.shots[1], SHL = SCH.shots[SCH.shots.length - 1];
+      const shotFor = (k) => { const i = PLAN.indexOf(k); return i >= 0 ? "ABCDEFGH"[i] : k; };
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const lerp = (a, b, k) => a + (b - a) * k;
+      const sine = (p) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(p, 0, 1));
+      const out3 = (p) => 1 - Math.pow(1 - clamp(p, 0, 1), 3);
+      const out4 = (p) => 1 - Math.pow(1 - clamp(p, 0, 1), 4);
+      const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+      const rng = RopeBake.rng;
+      const NS = "http://www.w3.org/2000/svg";
+      function el(parent, name, attrs) { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+      const f1 = (v) => v.toFixed(1);
+      const FONT = '"Google Sans Flex", "Baloo 2", sans-serif';
+
+      // ------------------------------------------------------------ flash (one lightning strike, on the climax)
+      const TF = EV.flash;
+      function flashAt(t) {
+        const u = t - TF; if (u < 0 || u > 0.9) return 0;
+        if (u < 0.05) return u / 0.05;
+        if (u < 0.12) return 1;
+        if (u < 0.2) return 0.45 + 0.55 * (1 - (u - 0.12) / 0.08) * 0.0 + 0.0;
+        if (u < 0.3) return 0.45 + 0.4 * ((u - 0.2) / 0.1);
+        return 0.85 * Math.pow(1 - (u - 0.3) / 0.6, 2);
+      }
+
+      // ------------------------------------------------------------ ship motion (pure functions of t)
+      const bob = (t) => 9 * Math.sin(TAU * t / 3.1) + 3.5 * Math.sin(TAU * t / 1.9 + 1);
+      const roll = (t) => 1.5 * Math.sin(TAU * t / 3.1 + 0.6) + 0.5 * Math.sin(TAU * t / 2.3);
+      const SX = 360, SY = 764;
+
+      // ------------------------------------------------------------ sky and clouds
+      function makeClouds(seed, w, h, fx, fy, oct, lo, hi, tint) {
+        const r = rng(seed), lat = [];
+        for (let o = 0; o < oct; o++) { const nx = fx << o, ny = (fy << o) + 1, g = []; for (let j = 0; j < ny; j++) { const row = []; for (let i = 0; i < nx; i++) row.push(r()); g.push(row); } lat.push({ nx, ny, g }); }
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d"), img = c.createImageData(w, h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          let v = 0, a = 0.5, tot = 0;
+          for (let o = 0; o < oct; o++) {
+            const L = lat[o], u = (x / w) * L.nx, vv = (y / h) * (L.ny - 1), i0 = Math.floor(u), j0 = Math.floor(vv), du = u - i0, dv = vv - j0;
+            const su = du * du * (3 - 2 * du), sv = dv * dv * (3 - 2 * dv), i1 = (i0 + 1) % L.nx, ia = i0 % L.nx;
+            const n = lerp(lerp(L.g[j0][ia], L.g[j0][i1], su), lerp(L.g[j0 + 1][ia], L.g[j0 + 1][i1], su), sv);
+            v += n * a; tot += a; a *= 0.5;
+          }
+          v /= tot;
+          const d = smooth(lo, hi, v), k = (y * w + x) * 4, shade = clamp((v - lo) / (hi - lo + 0.0001), 0, 1);
+          img.data[k] = tint[0][0] + (tint[1][0] - tint[0][0]) * shade; img.data[k + 1] = tint[0][1] + (tint[1][1] - tint[0][1]) * shade; img.data[k + 2] = tint[0][2] + (tint[1][2] - tint[0][2]) * shade; img.data[k + 3] = d * 255;
+        }
+        c.putImageData(img, 0, 0); return cv;
+      }
+      const cloudFar = makeClouds(11, 512, 192, 4, 2, 5, 0.42, 0.7, [[34, 42, 51], [112, 126, 140]]);
+      const cloudNear = makeClouds(23, 512, 224, 3, 2, 5, 0.46, 0.72, [[16, 21, 27], [78, 92, 106]]);
+      const cloudFlash = makeClouds(23, 512, 224, 3, 2, 5, 0.46, 0.72, [[150, 168, 184], [226, 236, 244]]);
+      const cvs = {}; ["sky", "seaB", "seaF"].forEach((id) => { const c = document.getElementById(id); c.width = Math.round(W * 1.2); c.height = Math.round(H * 1.2); cvs[id] = c.getContext("2d"); });
+      function setDesign(ctx) { ctx.setTransform(K, 0, 0, K, 0.1 * W, 0.1 * H); }
+      const MOON = { x: 604, y: 452, r: 40 };
+      function drawCloud(ctx, img, speed, t, y, h, scale, alpha) {
+        const w = img.width * scale * (h / (img.height * scale)); // keep aspect by height scale
+        const dw = 760 * scale * 1.0, off = ((t * speed) % dw + dw) % dw;
+        ctx.globalAlpha = alpha;
+        for (let k = -1; k <= 1; k++) ctx.drawImage(img, -72 + off + k * dw - dw * 0.0, y, dw, h);
+        ctx.globalAlpha = 1;
+      }
+      function drawSky(t, fl) {
+        const c = cvs.sky; setDesign(c);
+        const g = c.createLinearGradient(0, -128, 0, 640); g.addColorStop(0, "#0a0d11"); g.addColorStop(0.3, "#161d24"); g.addColorStop(0.62, "#27323c"); g.addColorStop(0.9, "#3a4752"); g.addColorStop(1, "#4a5863");
+        c.fillStyle = g; c.fillRect(-72, -128, 864, 800);
+        // moon halo, moon, then the near cloud deck partly across it
+        const hg = c.createRadialGradient(MOON.x, MOON.y, 10, MOON.x, MOON.y, 300); hg.addColorStop(0, "rgba(184,192,200,0.55)"); hg.addColorStop(0.35, "rgba(150,164,176,0.2)"); hg.addColorStop(1, "rgba(150,164,176,0)");
+        c.fillStyle = hg; c.fillRect(-72, -128, 864, 800);
+        drawCloud(c, cloudFar, 4, t, -20, 380, 1, 0.75);
+        const hz = c.createLinearGradient(0, 400, 0, 600); hz.addColorStop(0, "rgba(120,138,154,0)"); hz.addColorStop(0.6, "rgba(120,138,154,0.42)"); hz.addColorStop(0.9, "rgba(138,156,172,0.62)"); hz.addColorStop(1, "rgba(96,112,126,0.7)");
+        c.fillStyle = hz; c.fillRect(-72, 400, 864, 210);
+        const mg = c.createRadialGradient(MOON.x - 12, MOON.y - 10, 4, MOON.x, MOON.y, MOON.r); mg.addColorStop(0, "#e1e6ea"); mg.addColorStop(1, "#aab4bd");
+        c.fillStyle = mg; c.beginPath(); c.arc(MOON.x, MOON.y, MOON.r, 0, TAU); c.fill();
+        c.fillStyle = "rgba(120,132,144,0.35)"; [[-14, -8, 9], [10, 12, 12], [-4, 20, 6], [16, -14, 6]].forEach((m) => { c.beginPath(); c.arc(MOON.x + m[0], MOON.y + m[1], m[2], 0, TAU); c.fill(); });
+        drawCloud(c, cloudNear, 11, t, 90, 440, 1.25, 0.95);
+        if (fl > 0.01) { c.globalCompositeOperation = "lighter"; drawCloud(c, cloudFlash, 11, t, 90, 440, 1.25, 0.8 * fl); drawCloud(c, cloudFlash, 4, t, -20, 380, 1, 0.5 * fl); c.globalCompositeOperation = "source-over"; c.fillStyle = "rgba(120,140,158," + (0.55 * fl) + ")"; c.fillRect(-72, -128, 864, 800); }
+        // horizon haze
+        const mh = c.createRadialGradient(MOON.x, MOON.y, 10, MOON.x, MOON.y, 420); mh.addColorStop(0, "rgba(176,192,206,0.34)"); mh.addColorStop(1, "rgba(176,192,206,0)"); c.fillStyle = mh; c.fillRect(-72, -128, 864, 900);
+      }
+
+      // ------------------------------------------------------------ the sea: bands drawn back to front, the ship stands between band 3 and band 4
+      function wy(b, x, t) {
+        let y = 0; for (let i = 0; i < b.w.length; i++) { const w = b.w[i], u = (x / w[1] + (w[2] * t + w[3] + b.ph) / TAU); const sv = Math.sin(TAU * u); y += w[0] * (i === 0 ? 0.55 * sv + 0.9 * (Math.pow(Math.abs(Math.sin(Math.PI * u)), 0.7) * -2 + 1) * -1 : sv); }
+        return b.y0 + y;
+      }
+      const BANDS = [
+        { y0: 582, w: [[3, 110, 1.4, 0], [2, 60, -2.1, 1]], ph: 0, top: "#33434f", bot: "#16202a", foam: 0.15, crest: "#7b8d9b", n: 6 },
+        { y0: 626, w: [[6, 170, 1.7, 1], [3, 90, -2.4, 2]], ph: 1, top: "#2b3a46", bot: "#121b23", foam: 0.22, crest: "#8a9cab", n: 8 },
+        { y0: 676, w: [[9, 230, 1.5, 2], [4, 120, 2.2, 0], [2, 64, -3, 1]], ph: 2, top: "#243441", bot: "#0f171e", foam: 0.3, crest: "#a2b4c2", n: 10 },
+        { y0: 742, w: [[13, 300, 1.35, 3], [5, 140, 2.0, 1], [2.5, 70, -2.7, 2]], ph: 3, top: "#1e2e3a", bot: "#0a121a", foam: 0.45, crest: "#c4d3de", n: 12, front: true },
+        { y0: 840, w: [[18, 380, 1.2, 4], [7, 170, 1.9, 2], [3, 80, -2.5, 0]], ph: 4, top: "#1a2833", bot: "#080e14", foam: 0.5, crest: "#d4e0ea", n: 12, front: true },
+        { y0: 965, w: [[26, 470, 1.05, 5], [9, 210, 1.7, 3], [3.5, 96, -2.2, 1]], ph: 5, top: "#15222c", bot: "#060b10", foam: 0.5, crest: "#dbe6ee", n: 14, front: true },
+        { y0: 1110, w: [[34, 560, 0.95, 6], [12, 250, 1.5, 4], [4.5, 110, -2.0, 2]], ph: 6, top: "#101b24", bot: "#04080c", foam: 0.45, crest: "#d4e0ea", n: 14, front: true }
+      ];
+      const foamR = rng(77);
+      BANDS.forEach((b, bi) => { b.sp = []; for (let i = 0; i < b.n * 3; i++) b.sp.push({ x: foamR() * 900 - 90, s: 8 + foamR() * 22, l: 10 + foamR() * 38 * (0.6 + bi * 0.25), a: 0.35 + foamR() * 0.65, v: (foamR() - 0.5) * 24 }); });
+      function drawBand(c, b, t, bottomY) {
+        const step = 8, path = new Path2D(); path.moveTo(-72, bottomY);
+        const ys = []; for (let x = -72; x <= 792; x += step) { const y = wy(b, x, t); ys.push([x, y]); path.lineTo(x, y); }
+        path.lineTo(792, bottomY); path.closePath();
+        const g = c.createLinearGradient(0, b.y0 - 30, 0, Math.min(1380, b.y0 + 190)); g.addColorStop(0, b.top); g.addColorStop(1, b.bot);
+        c.fillStyle = g; c.fill(path);
+        if (b.front) {
+          const sh = c.createLinearGradient(-72, 0, 792, 0); sh.addColorStop(0, "rgba(0,0,0,0.3)"); sh.addColorStop(0.55, "rgba(110,140,165,0)"); sh.addColorStop(0.82, "rgba(150,178,200," + (0.1 + 0.12 * b.foam) + ")"); sh.addColorStop(1, "rgba(0,0,0,0.1)");
+          c.fillStyle = sh; c.fill(path);
+          const gq = rng(300 + Math.round(b.y0));
+          for (let i = 0; i < 26; i++) { const gx = MOON.x - 40 + (gq() - 0.5) * 380, gy = wy(b, gx, t) + 4 + gq() * (20 + b.foam * 40), a = (0.2 + 0.6 * gq()) * (0.5 + 0.5 * Math.sin(t * (1.2 + gq() * 2.4) + gq() * 6)); c.fillStyle = "rgba(214,226,236," + (a * 0.5) + ")"; c.fillRect(gx, gy, 6 + gq() * 26, 1.5 + gq() * 1.5); }
+        }
+        // crest light: a thin bright line and a broken foam line
+        c.lineJoin = "round"; c.beginPath(); ys.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])));
+        c.strokeStyle = b.crest; c.globalAlpha = 0.22 + 0.4 * b.foam; c.lineWidth = 1.2 + b.foam * 2.4; c.stroke();
+        c.globalAlpha = 0.5 * b.foam; c.lineWidth = 2.5 + b.foam * 4; c.setLineDash([14 + b.foam * 20, 10, 4, 22]); c.lineDashOffset = -t * (18 + b.foam * 22); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+        // foam skirt trailing behind the crest, brighter on the lit side
+        for (let k = 1; k <= 4; k++) { c.beginPath(); ys.forEach((p, i) => (i ? c.lineTo(p[0], p[1] + k * 5 * (0.6 + b.foam)) : c.moveTo(p[0], p[1] + k * 5 * (0.6 + b.foam)))); c.strokeStyle = b.crest; c.globalAlpha = 0.16 * b.foam / k; c.lineWidth = 4 + k * 3 * b.foam; c.stroke(); }
+        c.globalAlpha = 1;
+        // foam blobs riding the crest
+        b.sp.forEach((s) => {
+          const x = ((s.x + t * s.v + 90) % 900 + 900) % 900 - 90; if (x < -72 || x > 792) return; const y = wy(b, x, t) + 3 + s.s * 0.08;
+          c.globalAlpha = 0.18 * s.a * (0.4 + b.foam); c.fillStyle = b.crest; c.beginPath(); c.ellipse(x, y, s.l, 1.6 + s.s * 0.1 * b.foam, 0, 0, TAU); c.fill();
+        });
+        c.globalAlpha = 1;
+        // faint wave-face streaks below the crest give the water body
+        if (b.front) {
+          c.strokeStyle = "rgba(150,172,190,0.07)"; c.lineWidth = 2;
+          for (let k = 1; k <= 4; k++) { c.beginPath(); for (let x = -72; x <= 792; x += 16) { const y = wy(b, x + k * 37, t * 0.9) + k * (14 + b.foam * 18); (x === -72 ? c.moveTo(x, y) : c.lineTo(x, y)); } c.stroke(); }
+        }
+      }
+      function drawSeaBack(t, fl) {
+        const c = cvs.seaB; setDesign(c); c.clearRect(-72, -128, 864, 1536);
+        const g = c.createLinearGradient(0, 560, 0, 780); g.addColorStop(0, "#26323b"); g.addColorStop(1, "#0f161c"); c.fillStyle = g; c.fillRect(-72, 560, 864, 300);
+        // moon glitter on the sea under the moon
+        const gr = rng(5);
+        for (let i = 0; i < 70; i++) {
+          const yy = 585 + gr() * 120, k = (yy - 585) / 120, xc = MOON.x - 20 + (gr() - 0.5) * (60 + 140 * k), ph = gr() * TAU, a = (0.25 + 0.55 * gr()) * (0.5 + 0.5 * Math.sin(t * (1.5 + gr() * 2) + ph));
+          c.fillStyle = "rgba(205,216,226," + (a * (0.9 - 0.4 * k)) + ")"; c.fillRect(xc, yy, 10 + gr() * 34 * (0.5 + k), 1.5 + k * 1.5);
+        }
+        for (let i = 0; i < 3; i++) drawBand(c, BANDS[i], t, 900);
+        if (fl > 0.01) { c.fillStyle = "rgba(120,140,158," + (0.35 * fl) + ")"; c.fillRect(-72, 560, 864, 400); }
+      }
+      function drawSeaFront(t, fl, spray) {
+        const c = cvs.seaF; setDesign(c); c.clearRect(-72, -128, 864, 1536);
+        for (let i = 3; i < BANDS.length; i++) drawBand(c, BANDS[i], t, 1420);
+        // spray thrown from the crest of band 4 and 5
+        c.fillStyle = "#dbe6ee";
+        spray.forEach((p) => {
+          const b = BANDS[p.band], per = p.per, u = (((t + p.off) % per) + per) % per / per; if (u > 0.55) return; const tt = u * per;
+          const x = ((p.x + t * p.vx + 90) % 900 + 900) % 900 - 90, y0 = wy(b, x, t), px = x + p.vx * tt * 0.5, py = y0 - (p.v * tt - 190 * tt * tt);
+          c.globalAlpha = 0.5 * (1 - u / 0.55) * p.a; c.beginPath(); c.arc(px, py, p.r, 0, TAU); c.fill();
+        });
+        c.globalAlpha = 1;
+        if (fl > 0.01) { c.fillStyle = "rgba(130,150,168," + (0.3 * fl) + ")"; c.fillRect(-72, 640, 864, 800); }
+      }
+      const sprayR = rng(3), SPRAY = [];
+      for (let i = 0; i < 90; i++) SPRAY.push({ band: 3 + Math.floor(sprayR() * 3), x: sprayR() * 900 - 90, vx: -20 + sprayR() * 30, v: 90 + sprayR() * 150, per: 1.2 + sprayR() * 1.6, off: sprayR() * 5, r: 1.2 + sprayR() * 2.2, a: 0.4 + sprayR() * 0.6 });
+
+      // ------------------------------------------------------------ the ship: a lit, drawn brigantine (local coordinates: x to the bow, y up is negative, waterline y = 0)
+      const svg = document.getElementById("shipsvg");
+      const defs = el(svg, "defs", {});
+      function grad(id, x1, y1, x2, y2, stops) { const g = el(defs, "linearGradient", { id, x1, y1, x2, y2 }); stops.forEach((s) => el(g, "stop", { offset: s[0], "stop-color": s[1], "stop-opacity": s[2] == null ? 1 : s[2] })); return g; }
+      grad("gHull", 0, 0, 0, 1, [[0, "#3a4650"], [0.2, "#232b33"], [1, "#0a0e12"]]);
+      grad("gHullL", 0, 0, 1, 0, [[0, "#0b0f13", 0.0], [0.6, "#0b0f13", 0], [1, "#8fa1b0", 0.28]]);
+      grad("gSail", 0, 0, 1, 0, [[0, "#4a555e"], [0.5, "#8b959d"], [1, "#c9d1d7"]]);
+      grad("gSailD", 0, 0, 0, 1, [[0, "#0a0d10", 0.0], [1, "#0a0d10", 0.35]]);
+      grad("gMast", 0, 0, 1, 0, [[0, "#0d1216"], [0.6, "#161d23"], [1, "#6d7e8c"]]);
+      const shipG = el(svg, "g", {}), rigBack = el(shipG, "g", {}), hullG = el(shipG, "g", {}), deckG = el(shipG, "g", {}), rigFront = el(shipG, "g", {}), ropeG = el(shipG, "g", {});
+      const SR = rng(901);
+      const INK = "#080b0e", RIGC = "#0b1015";
+      function poly(parent, pts, attrs) { return el(parent, "path", Object.assign({ d: "M" + pts.map((p) => f1(p[0]) + "," + f1(p[1])).join(" L") + " Z" }, attrs)); }
+      function ln(parent, x1, y1, x2, y2, w, col, op) { return el(parent, "line", { x1, y1, x2, y2, stroke: col || RIGC, "stroke-width": w || 1.6, "stroke-linecap": "round", opacity: op == null ? 1 : op }); }
+
+      const FX = 140, MX = -78;
+      // hull
+      const TOPY = (x) => -84 - 0.0 * x + (x > 0 ? -(x / 340) * (x / 340) * 22 : 0) + (x < -150 ? 0 : 0);
+      const hullD = "M-308,-90 L-308,-48 Q-300,12 -250,36 L130,44 Q282,36 332,-28 Q346,-64 350,-108 L302,-102 Q40,-80 -170,-86 L-170,-112 L-308,-112 Z";
+      el(hullG, "clipPath", { id: "cpHull" }).appendChild(el(null, "path", { d: hullD }));
+      el(hullG, "path", { d: hullD, fill: "url(#gHull)" });
+      const hullClip = el(hullG, "g", { "clip-path": "url(#cpHull)" });
+      for (let k = 0; k < 7; k++) {
+        const y = -96 + k * 15;
+        el(hullClip, "path", { d: "M-310," + (y - 10) + " Q-120," + (y - 2) + " 120," + (y + 2) + " Q300," + (y - 4 - k * 3) + " 352," + (y - 22 - k * 4), fill: "none", stroke: "#05080b", "stroke-width": k === 1 ? 2.4 : 1.3, opacity: 0.7 });
+        el(hullClip, "path", { d: "M-310," + (y - 8) + " Q-120," + (y) + " 120," + (y + 4) + " Q300," + (y - 2 - k * 3) + " 352," + (y - 20 - k * 4), fill: "none", stroke: "#5b6b78", "stroke-width": 0.9, opacity: 0.25 });
+      }
+      for (let k = 0; k < 46; k++) { const x = -300 + SR() * 640, y = -90 + SR() * 110; el(hullClip, "line", { x1: x, y1: y, x2: x + 8 + SR() * 18, y2: y + 0.5, stroke: "#05080b", "stroke-width": 1, opacity: 0.35 }); }
+      el(hullClip, "rect", { x: -310, y: -120, width: 670, height: 170, fill: "url(#gHullL)" });
+      // planking shade, wet highlights, the lightning rim light
+      for (let k = 0; k < 7; k++) { const y = -96 + k * 15; el(hullClip, "path", { d: "M-310," + (y - 10) + " Q-120," + (y - 2) + " 120," + (y + 2) + " Q300," + (y - 4 - k * 3) + " 352," + (y - 22 - k * 4) + " L352," + (y - 7 - k * 4) + " Q300," + (y + 11 - k * 3) + " 120," + (y + 17) + " Q-120," + (y + 13) + " -310," + (y + 5) + " Z", fill: k % 2 ? "#ffffff" : "#000000", opacity: k % 2 ? 0.045 : 0.12 }); }
+      for (let k = 0; k < 16; k++) { const x = -280 + SR() * 600, y = -100 + SR() * 100; el(hullClip, "path", { d: "M" + f1(x) + "," + f1(y) + " q6,10 3," + f1(14 + SR() * 18), fill: "none", stroke: "#cfe0ee", "stroke-width": 1.8, opacity: 0.2 + SR() * 0.3, "stroke-linecap": "round" }); }
+      const hullFlash = el(hullClip, "rect", { x: -310, y: -120, width: 670, height: 170, fill: "url(#gFlashHull)", opacity: 0 });
+      const RIMS = [el(hullG, "path", { d: "M-170,-86 Q40,-80 302,-102 L350,-108", fill: "none", stroke: "#e8f2fa", "stroke-width": 3.6, opacity: 0.3 }), el(hullG, "path", { d: "M-308,-112 L-170,-112 L-170,-86", fill: "none", stroke: "#e8f2fa", "stroke-width": 3, opacity: 0.3 })];
+      // white wale stripe and the rail light
+      el(hullG, "path", { d: "M-308,-90 Q-120,-78 -170,-86", fill: "none" });
+      el(hullG, "path", { d: "M-170,-86 Q40,-80 302,-102 L350,-108", fill: "none", stroke: "#9fb0bd", "stroke-width": 2.4, opacity: 0.75 });
+      el(hullG, "path", { d: "M-308,-112 L-170,-112 L-170,-86", fill: "none", stroke: "#9fb0bd", "stroke-width": 2, opacity: 0.6 });
+      // wale, channels with dead eyes, the anchor at the bow, moonlit strakes
+      el(hullClip, "path", { d: "M-310,-66 Q-100,-58 120,-56 Q300,-60 352,-84 L352,-70 Q300,-46 120,-42 Q-100,-44 -310,-52 Z", fill: "#0a0e12", opacity: 0.7 });
+      el(hullClip, "path", { d: "M-310,-100 Q-120,-92 120,-90 Q300,-96 352,-118 L352,-110 Q300,-86 120,-82 Q-120,-84 -310,-92 Z", fill: "#8fa1b0", opacity: 0.1 });
+      [FX, MX].forEach((mx) => { poly(deckG, [[mx - 46, -86], [mx + 46, -86], [mx + 46, -80], [mx - 46, -80]], { fill: "#0b1014", stroke: "#6d7e8c", "stroke-width": 1 }); for (let k = -3; k <= 3; k++) { el(deckG, "circle", { cx: mx + k * 14, cy: -73, r: 3.4, fill: "#0b1014", stroke: "#8fa1b0", "stroke-width": 1 }); ln(deckG, mx + k * 14, -80, mx + k * 14, -76, 1.2, "#8fa1b0", 0.7); } });
+      { const ax = 292, ay = -74; el(deckG, "path", { d: "M" + ax + "," + ay + " l0,34 M" + (ax - 9) + "," + (ay + 6) + " l18,0 M" + (ax - 13) + "," + (ay + 30) + " q13,14 26,0", fill: "none", stroke: "#0a0e12", "stroke-width": 4.5, "stroke-linecap": "round" }); el(deckG, "path", { d: "M" + ax + "," + ay + " l0,34 M" + (ax - 9) + "," + (ay + 6) + " l18,0 M" + (ax - 13) + "," + (ay + 30) + " q13,14 26,0", fill: "none", stroke: "#7f909d", "stroke-width": 1.2, "stroke-linecap": "round", opacity: 0.7 }); }
+      // poop deck wall windows (dark: no lamp is lit, nobody is aboard)
+      [-282, -254, -226, -198].forEach((x) => { el(deckG, "rect", { x, y: -106, width: 16, height: 13, rx: 2, fill: "#05080b", stroke: "#6f808e", "stroke-width": 1.4, opacity: 0.95 }); el(deckG, "line", { x1: x + 8, y1: -106, x2: x + 8, y2: -93, stroke: "#6f808e", "stroke-width": 1, opacity: 0.8 }); });
+      // aft: skylight, wheel, binnacle
+      poly(deckG, [[-262, -112], [-262, -124], [-212, -124], [-206, -112]], { fill: "#10161b", stroke: "#7f909d", "stroke-width": 1.2 });
+      poly(deckG, [[-256, -124], [-250, -134], [-220, -134], [-214, -124]], { fill: "#1a232b", stroke: "#a3b4c1", "stroke-width": 1.2 });
+      ln(deckG, -237, -134, -237, -124, 1, "#a3b4c1", 0.7);
+      el(deckG, "rect", { x: -178, y: -134, width: 14, height: 22, fill: "#10161b", stroke: "#7f909d", "stroke-width": 1.2 }); el(deckG, "circle", { cx: -171, cy: -138, r: 5, fill: "#0b1014", stroke: "#a3b4c1", "stroke-width": 1.2 });
+      const wheel = el(deckG, "g", {}); el(wheel, "circle", { cx: -190, cy: -146, r: 20, fill: "none", stroke: "#0a0e12", "stroke-width": 4.5 }); el(wheel, "circle", { cx: -190, cy: -146, r: 20, fill: "none", stroke: "#7f909d", "stroke-width": 1, opacity: 0.55 });
+      for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; ln(wheel, -190, -146, -190 + Math.cos(a) * 25, -146 + Math.sin(a) * 25, 2.6, "#0a0e12"); }
+      ln(deckG, -190, -126, -190, -112, 4, "#0a0e12");
+      // boom rest, rail posts
+      
+      // main hatch coaming and the empty boat cradle
+      poly(deckG, [[-26, -88], [-26, -96], [96, -98], [96, -90]], { fill: "#10161b", stroke: "#6d7e8c", "stroke-width": 1.2 });
+      const cradle = el(deckG, "g", {});
+      [[2, 0], [60, 0]].forEach((c) => { poly(cradle, [[c[0] - 12, -96], [c[0] - 14, -128], [c[0] - 6, -128], [c[0] - 2, -106], [c[0] + 2, -106], [c[0] + 6, -128], [c[0] + 14, -128], [c[0] + 12, -96]], { fill: "#0f151a", stroke: "#7f909d", "stroke-width": 1.3 }); });
+      ln(cradle, -10, -118, 74, -118, 1, "#7f909d", 0.0);
+      // foremast gear: windlass and the forecastle hatch
+      poly(deckG, [[236, -100], [236, -112], [270, -113], [270, -102]], { fill: "#10161b", stroke: "#7f909d", "stroke-width": 1.2 });
+      el(deckG, "circle", { cx: 252, cy: -118, r: 8, fill: "#0b1014", stroke: "#a3b4c1", "stroke-width": 1.2 });
+      // bowsprit and the cathead
+      poly(rigFront, [[292, -112], [412, -154], [412, -148], [292, -102]], { fill: "#10161b", stroke: "#6d7e8c", "stroke-width": 1.1 });
+
+      // masts: fore (square rigged) and main (fore and aft), with their yards
+      function mast(x, top, w) { poly(rigBack, [[x - w, -86], [x - w * 0.55, top], [x + w * 0.55, top], [x + w, -86]], { fill: "url(#gMast)", stroke: INK, "stroke-width": 0.8 }); }
+      mast(FX, -440, 7); mast(MX, -418, 7.5);
+      function yard(x, y, hw, thick) { poly(rigBack, [[x - hw, y - thick], [x + hw, y - thick * 0.7], [x + hw, y + thick * 0.7], [x - hw, y + thick]], { fill: "url(#gMast)", stroke: INK, "stroke-width": 0.7 }); }
+      yard(FX, -160, 112, 3.4); yard(FX, -252, 86, 3); yard(FX, -322, 64, 2.6); yard(FX, -380, 46, 2.2);
+      yard(MX, -352, 52, 2.4);
+      // main boom and gaff (the mainsail is gone: bare spars)
+      poly(rigBack, [[MX + 4, -118], [-296, -104], [-296, -99], [MX + 4, -112]], { fill: "url(#gMast)", stroke: INK, "stroke-width": 0.7 });
+      poly(rigBack, [[MX + 3, -300], [-246, -196], [-246, -192], [MX + 3, -295]], { fill: "url(#gMast)", stroke: INK, "stroke-width": 0.7 });
+
+      // sails: each is a polygon with ragged edges; the free corners flutter in the wind, seeded
+      function sailPts(corners, rag, seed) {
+        const r = rng(seed), pts = [];
+        corners.forEach((c, i) => {
+          pts.push({ x: c[0], y: c[1], f: c[2] });
+          if (rag[i]) {
+            const d = corners[(i + 1) % corners.length], dx = d[0] - c[0], dy = d[1] - c[1], len = Math.hypot(dx, dy), m = Math.max(4, Math.round(len / 8)), nx = -dy / len, ny = dx / len;
+            for (let k = 1; k < m; k++) {
+              const u = k / m, tongue = r() < 0.22 ? -(18 + r() * 40) : 0, j = tongue || (r() - 0.55) * 18;
+              pts.push({ x: c[0] + dx * u + nx * j, y: c[1] + dy * u + ny * j, f: lerp(c[2], d[2], u) * (tongue ? 1.5 : 1) });
+            }
+          }
+        });
+        return pts;
+      }
+      const SAILS = [];
+      function addSail(id, corners, rag, seed, amp, lit) {
+        const pts = sailPts(corners, rag, seed), cp = el(defs, "clipPath", { id: "cp" + id }), cpp = el(cp, "path", {});
+        const g = el(rigBack, "g", {}), p = el(g, "path", { fill: "url(#gSail)", "fill-opacity": 0.8, stroke: "#2b343b", "stroke-width": 1.1, "stroke-linejoin": "round" });
+        const sg = el(g, "g", { "clip-path": "url(#cp" + id + ")" });
+        const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+        for (let x = x0 + 16; x < x1; x += 26 + SR() * 12) { const bx = x + (SR() - 0.5) * 6; el(sg, "path", { d: "M" + f1(bx) + "," + f1(y0 - 4) + " Q" + f1(bx + (SR() - 0.5) * 14) + "," + f1((y0 + y1) / 2) + " " + f1(bx + (SR() - 0.5) * 12) + "," + f1(y1 + 30), fill: "none", stroke: "#1d262c", "stroke-width": 2.6, opacity: 0.3 }); el(sg, "path", { d: "M" + f1(bx + 3) + "," + f1(y0 - 4) + " Q" + f1(bx + 3 + (SR() - 0.5) * 12) + "," + f1((y0 + y1) / 2) + " " + f1(bx + 3 + (SR() - 0.5) * 10) + "," + f1(y1 + 30), fill: "none", stroke: "#e4eaee", "stroke-width": 1.6, opacity: 0.2 }); }
+        for (let y = y0 + 22; y < y1 - 10; y += 34 + SR() * 12) el(sg, "line", { x1: x0 - 4, y1: y, x2: x1 + 4, y2: y + (SR() - 0.5) * 4, stroke: "#1d262c", "stroke-width": 1.2, opacity: 0.3 });
+        el(sg, "line", { x1: x0 - 4, y1: y0 + 1.5, x2: x1 + 4, y2: y0 + 1.5, stroke: "#0b1014", "stroke-width": 4, opacity: 0.55 });
+        el(sg, "rect", { x: x0 - 10, y: y0 - 10, width: x1 - x0 + 20, height: y1 - y0 + 50, fill: "url(#gSailD)" });
+        // two rips: dark slashes
+        for (let k = 0; k < 2; k++) { const rx = x0 + (x1 - x0) * (0.25 + 0.5 * SR()), ry = y0 + (y1 - y0) * (0.2 + 0.4 * SR()); el(sg, "path", { d: "M" + f1(rx) + "," + f1(ry) + " l" + f1(5 + SR() * 8) + "," + f1(18 + SR() * 20) + " l-5,-2 z", fill: "#0b1014", opacity: 0.8 }); }
+        SAILS.push({ id, pts, p, cpp, amp, ph: SR() * TAU, w: 1.3 + SR() * 0.8 });
+      }
+      // fore lower topsail: set and torn at the foot
+      addSail("a", [[FX - 80, -252, 0], [FX + 80, -252, 0], [FX + 74, -164, 0.9], [FX - 76, -164, 0.9]], [false, true, true, true], 31, 5, 1);
+      // fore topsail upper: gone (bare yard); fore course: furled roll on the yard
+      poly(rigBack, [[FX - 108, -166], [FX + 108, -166], [FX + 112, -176], [FX + 104, -183], [FX - 104, -181], [FX - 112, -174]], { fill: "#8f9ba5", stroke: "#2b343b", "stroke-width": 1 });
+      for (let x = FX - 96; x < FX + 100; x += 24) ln(rigBack, x, -183, x + 4, -160, 1.4, "#2b343b", 0.8);
+      // main staysail, torn, hanging between the masts
+      addSail("b", [[MX + 14, -262, 0], [FX - 30, -150, 0.3], [FX - 30, -120, 0.7], [MX + 46, -126, 0.8]], [false, false, true, true], 47, 6, 1);
+      // jib on the bowsprit stay (torn, hanging)
+      addSail("c", [[FX + 22, -300, 0], [FX + 120, -156, 0.5], [FX + 96, -126, 0.9], [FX + 30, -196, 0.5]], [false, true, true, false], 59, 7, 1);
+      // scraps left on the main gaff
+      addSail("d", [[MX - 8, -290, 0], [MX - 50, -256, 0.6], [MX - 70, -214, 1], [MX - 8, -236, 0.5]], [false, true, true, false], 71, 8, 1);
+
+      // standing rigging
+      function stay(x1, y1, x2, y2, w, o) { return ln(rigFront, x1, y1, x2, y2, w || 1.3, RIGC, o == null ? 0.95 : o); }
+      stay(FX, -436, 408, -152, 1.5); stay(FX, -392, 360, -138, 1.2); stay(MX, -414, FX, -300, 1.5); stay(MX, -414, FX - 2, -166, 1.2); stay(MX, -414, -296, -112, 1.4); stay(FX, -436, MX, -350, 1.2);
+      [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(() => 0);
+      // shrouds with ratlines
+      [[FX, -330, 250], [FX, -330, 228], [FX, -330, 50], [FX, -330, 30], [MX, -330, -140], [MX, -330, -118], [MX, -330, -30], [MX, -330, -8]].forEach((s, i) => {
+        stay(s[0] + (i % 2 ? 4 : -4), s[1], s[2], -104, 1.1, 0.9);
+      });
+      for (let k = 0; k < 9; k++) { const y = -306 + k * 24, u = (y + 330) / 226; [[FX, 250, 228], [FX, 50, 30]].forEach((m) => { const xa = lerp(m[0] + 0, m[1], u), xb = lerp(m[0] + 0, m[2], u); ln(rigFront, lerp(FX - 4, m[1], u), y, lerp(FX + 4, m[2], u), y, 0.9, RIGC, 0.75); }); }
+      for (let k = 0; k < 9; k++) { const y = -306 + k * 24, u = (y + 330) / 226; ln(rigFront, lerp(MX - 4, -140, u), y, lerp(MX + 4, -118, u), y, 0.9, RIGC, 0.7); ln(rigFront, lerp(MX - 4, -30, u), y, lerp(MX + 4, -8, u), y, 0.9, RIGC, 0.7); }
+      // sheets and lifts that droop from the yards
+      ln(rigFront, FX - 112, -164, FX - 110, -110, 1.2, RIGC, 0.9);
+
+      // ropes that hang loose: baked once at a fixed 1/60 s step, looked up by time (vfrey-physics rules 1 to 5)
+      const ROPE_DEF = [
+        { a: [FX - 112, -166], n: 14, seg: 9, seed: 5 }, { a: [FX + 86, -252], n: 12, seg: 8, seed: 6 }, { a: [-246, -194], n: 16, seg: 9, seed: 7 }, { a: [-296, -102], n: 15, seg: 9, seed: 8 },
+        { a: [410, -152], n: 12, seg: 9, seed: 9 }, { a: [-34, -96], n: 8, seg: 7, seed: 10, wind: 0.8 }, { a: [104, -94], n: 8, seg: 7, seed: 11, wind: 0.8 }, { a: [-140, -92], n: 7, seg: 7, seed: 12, wind: 0.8 }, { a: [FX + 112, -160], n: 12, seg: 8, seed: 13 }
+      ];
+      const bobAcc = (t) => { const e = 0.02; return (bob(t + e) - 2 * bob(t) + bob(t - e)) / (e * e); };
+      let BAKED = null;
+      const ready = (async () => {
+        BAKED = RopeBake.bake({ ropes: ROPE_DEF, anchorAt: (t, i) => ROPE_DEF[i].a, duration: END + 0.5, accel: (t) => [0, bobAcc(t)] });
+      })();
+      if (vfrey.holdRender) vfrey.holdRender("ropes", ready);
+      const ropeEls = ROPE_DEF.map((r, i) => ({ dark: el(ropeG, "path", { fill: "none", stroke: "#050709", "stroke-width": 3.0, "stroke-linecap": "round", "stroke-linejoin": "round" }), lite: el(ropeG, "path", { fill: "none", stroke: "#5f6e79", "stroke-width": 1.5, "stroke-linecap": "round", "stroke-linejoin": "round" }) }));
+      const tmp = [];
+      let CUR_FL = 0;
+      function drawShip(t) {
+        hullFlash.setAttribute("opacity", f1(CUR_FL)); RIMS.forEach((e) => e.setAttribute("opacity", f1(0.3 + 0.7 * CUR_FL)));
+        shipG.setAttribute("transform", "translate(" + SX + "," + f1(SY + bob(t)) + ") rotate(" + roll(t).toFixed(3) + ")");
+        SAILS.forEach((s) => {
+          let d = "", dd = "";
+          s.pts.forEach((p, i) => {
+            const q = p.f * s.amp, x = p.x + Math.sin(t * s.w + s.ph + p.y * 0.04) * q * 1.4 + Math.sin(t * s.w * 2.3 + p.x * 0.05) * q * 0.5, y = p.y + Math.sin(t * s.w * 1.7 + s.ph * 2 + p.x * 0.03) * q * 0.8 + p.f * 3;
+            d += (i ? "L" : "M") + f1(x) + "," + f1(y);
+          });
+          d += "Z"; s.p.setAttribute("d", d); s.cpp.setAttribute("d", d);
+        });
+        if (BAKED) ROPE_DEF.forEach((r, i) => {
+          const pts = RopeBake.pose(BAKED, i, t, tmp); let d = "M" + f1(pts[0][0]) + "," + f1(pts[0][1]);
+          for (let k = 1; k < pts.length; k++) d += "L" + f1(pts[k][0]) + "," + f1(pts[k][1]);
+          ropeEls[i].dark.setAttribute("d", d); ropeEls[i].lite.setAttribute("d", d);
+        });
+      }
+      function shipPt(px, py, t) { const a = roll(t) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [SX + px * c - py * s, SY + bob(t) + px * s + py * c]; }
+
+      // ------------------------------------------------------------ close foreground: two dark swells and thrown spray (world layer, ship shots)
+      const fgs = document.getElementById("fgsvg");
+      grad("gFg", 0, 0, 0, 1, [[0, "#13232d"], [0.4, "#0a141b"], [1, "#03060a"]]);
+      const fgB = el(fgs, "path", { fill: "#0b1821" }), fgBL = el(fgs, "path", { fill: "none", stroke: "#a9bccb", "stroke-width": 2.6, opacity: 0.5 }), fgF = el(fgs, "path", { fill: "url(#gFg)" }), fgFL = el(fgs, "path", { fill: "none", stroke: "#cfdde8", "stroke-width": 3.2, opacity: 0.6 });
+      const fgFoam = el(fgs, "path", { fill: "none", stroke: "#dbe7ef", "stroke-width": 5, "stroke-linecap": "round", opacity: 0.35 }), fgSprayG = el(fgs, "g", {}), FQ = rng(77), FSP = [];
+      for (let i = 0; i < 46; i++) { FSP.push({ x: FQ() * 760 - 20, v: 120 + FQ() * 200, per: 1.1 + FQ() * 1.5, off: FQ() * 6, r: 1.6 + FQ() * 3, vx: -40 + FQ() * 80, el: el(fgSprayG, "circle", { r: 2, fill: "#e4eef5" }) }); }
+      const crestB = (x, t) => 930 + 22 * Math.sin(x * 0.011 + t * 1.15) + 11 * Math.sin(x * 0.027 - t * 1.7), crestF = (x, t) => 1048 + 34 * Math.sin(x * 0.0085 - t * 0.95 + 1) + 14 * Math.sin(x * 0.021 + t * 1.45);
+      function drawFg(t, fl) {
+        let a = "", al = "", b = "", bl = "", fo = "";
+        for (let x = -30; x <= 750; x += 15) { const y1 = crestB(x, t), y2 = crestF(x, t); a += (a ? " L" : "M") + x + "," + f1(y1); b += (b ? " L" : "M") + x + "," + f1(y2); if (Math.sin(x * 0.043 + t * 2.2) > 0.55) fo += "M" + x + "," + f1(y2 + 8) + " l26,3 "; }
+        fgB.setAttribute("d", a + " L750,1300 L-30,1300 Z"); fgBL.setAttribute("d", a); fgF.setAttribute("d", b + " L750,1300 L-30,1300 Z"); fgFL.setAttribute("d", b); fgFoam.setAttribute("d", fo);
+        fgBL.setAttribute("opacity", f1(0.5 + 0.5 * fl)); fgFL.setAttribute("opacity", f1(0.6 + 0.4 * fl));
+        FSP.forEach((p) => { const u = (((t + p.off) % p.per) + p.per) % p.per / p.per, tt = u * p.per, x = p.x + p.vx * tt, y = crestF(p.x, t) - (p.v * tt - 260 * tt * tt); p.el.setAttribute("cx", f1(x)); p.el.setAttribute("cy", f1(y)); p.el.setAttribute("r", f1(p.r * (1 - u * 0.5))); p.el.setAttribute("opacity", f1(u < 0.75 ? 0.75 * (1 - u / 0.75) : 0)); });
+      }
+
+      // ------------------------------------------------------------ rain, mist, vignette (screen space)
+      const rainC = document.getElementById("rain"); rainC.width = W; rainC.height = H; const rc = rainC.getContext("2d");
+      const RR = rng(41), RAIN = [];
+      for (let i = 0; i < 70; i++) RAIN.push({ x: RR() * 1500 - 300, y: RR() * (H + 400), v: 2300 + RR() * 700, l: 80 + RR() * 60, a: 0.2 + RR() * 0.18, w: 3 });
+      for (let i = 0; i < 230; i++) RAIN.push({ x: RR() * 1500 - 300, y: RR() * (H + 400), v: 1400 + RR() * 500, l: 36 + RR() * 30, a: 0.1 + RR() * 0.12, w: 1.6 });
+      const MIST = [{ y: 690, w: 760, h: 80, sp: 16, a: 0.2, ph: 0 }, { y: 760, w: 900, h: 100, sp: -22, a: 0.17, ph: 2 }, { y: 560, w: 700, h: 70, sp: 9, a: 0.13, ph: 4 }, { y: 940, w: 820, h: 90, sp: 28, a: 0.12, ph: 1 }, { y: 1080, w: 900, h: 90, sp: -18, a: 0.1, ph: 3 }];
+      const SLANT = Math.tan(10 * Math.PI / 180);
+      function drawRain(t, fl) {
+        rc.setTransform(1, 0, 0, 1, 0, 0); rc.clearRect(0, 0, W, H);
+        const k = K;
+        MIST.forEach((m) => {
+          const span = (720 + m.w) * k, x = ((t * m.sp * k + m.ph * 200) % span + span) % span - m.w * k, cx = x + m.w * k * 0.5, cy = m.y * k;
+          const g = rc.createRadialGradient(cx, cy, 0, cx, cy, m.w * k * 0.5); g.addColorStop(0, "rgba(150,168,182," + m.a + ")"); g.addColorStop(1, "rgba(150,168,182,0)");
+          rc.save(); rc.translate(cx, cy); rc.scale(1, m.h / (m.w * 0.5)); rc.translate(-cx, -cy); rc.fillStyle = g; rc.beginPath(); rc.arc(cx, cy, m.w * k * 0.5, 0, TAU); rc.fill(); rc.restore();
+        });
+        rc.strokeStyle = "#dfe8ee"; rc.lineCap = "round";
+        RAIN.forEach((r) => {
+          const y = ((r.y + t * r.v) % (H + 400) + H + 400) % (H + 400) - 200, x = r.x - y * SLANT;
+          rc.globalAlpha = r.a * (1 + 0.5 * fl); rc.lineWidth = r.w; rc.beginPath(); rc.moveTo(x, y); rc.lineTo(x - SLANT * r.l, y + r.l); rc.stroke();
+        });
+        rc.globalAlpha = 1;
+        const vg = rc.createLinearGradient(0, 0, 0, H); vg.addColorStop(0, "rgba(3,5,8,0.5)"); vg.addColorStop(0.2, "rgba(3,5,8,0.12)"); vg.addColorStop(0.55, "rgba(3,5,8,0)"); vg.addColorStop(0.88, "rgba(3,5,8,0.25)"); vg.addColorStop(1, "rgba(3,5,8,0.62)");
+        rc.fillStyle = vg; rc.fillRect(0, 0, W, H);
+        const side = rc.createRadialGradient(W / 2, H * 0.5, W * 0.45, W / 2, H * 0.5, W * 1.05); side.addColorStop(0, "rgba(3,5,8,0)"); side.addColorStop(1, "rgba(3,5,8,0.45)"); rc.fillStyle = side; rc.fillRect(0, 0, W, H);
+      }
+
+      // ------------------------------------------------------------ the camera
+      const rig = vfMotion.rig({ world: "#world" });
+      const SP = vfMotion.space(720, 1280), aim = (x, y) => SP.aim(x, y);
+      const FRAME = {
+        A: { x: 360, y: 610, z: 1.0 }, B: { x: 440, y: 640, z: 1.22 }, C: { x: 330, y: 650, z: 1.34 }, D: { x: 300, y: 690, z: 1.46 },
+        E: { x: 392, y: 665, z: 1.5 }, F: { x: 160, y: 655, z: 1.5 }, G: { x: 360, y: 580, z: 1.0 }, H: { x: 360, y: 640, z: 1.14 }
+      };
+      const mid = (id) => shotOf[id].t0;
+      const fa = aim(FRAME.A.x, FRAME.A.y);
+      rig.shot(0, { x: fa.x, y: fa.y, zoom: 1, dur: 0 }).push(0, { zoom: 1.07, x: fa.x, y: fa.y - 0.01, dur: 2.6, name: "hook" });
+      SCH.shots.slice(1).forEach((s) => { const f = s === SHL ? FRAME.H : FRAME.G, a = aim(f.x, f.y); rig.cut(s.t0, { x: a.x, y: a.y, zoom: f.z, name: s.id }); });
+      const hs = SHL, ha = aim(FRAME.H.x, FRAME.H.y);
+      if (hs) rig.pull(hs.t0, { zoom: 0.96, x: ha.x, y: ha.y, dur: END - hs.t0 + 0.5 });
+      rig.fill(0, END).mount();
+      function proj(x, y, t) { const L = rig.layerAt(t, 1), sc = L.scale; return [360 + sc * (x - 360 + L.x / K), 640 + sc * (y - 640 + L.y / K), sc]; }
+
+      // ------------------------------------------------------------ captions
+      const groups = vfrey.captions("#captions", { style: "plain", font: FONT, size: 74, color: "#ffffff", maxWords: 4, maxChars: 20, align: "center" });
+      (groups || []).forEach((grp, i) => grp.words.forEach((w, k) => {
+        const span = document.getElementById("vf1-w-" + i + "-" + k); if (!span || !w) return;
+        const clean = String(w.text).replace(/[^\w.]/g, ""); if (CFG.keys.some((re) => new RegExp(re, "i").test(clean))) span.setAttribute("data-k", "1");
+      }));
+
+      // ------------------------------------------------------------ the case file: label, typed year, clues, cards, stamp (screen space, outside the camera world)
+      const hud = document.getElementById("hud"), fx = document.getElementById("fxsvg");
+      const HUD = [];
+      const PAPER = "#c9cfd3", INKC = "#12171c", RED = "#e5484d", AMB = "#f2a93b", WHITE = "#f2f4f5", GREYT = "#aeb6bd";
+      const CW = 20.4; // advance of the 34 px monospace
+      function mono(parent, attrs, size) { const t = el(parent, "text", Object.assign({ "font-family": '"JetBrains Mono", monospace', "font-weight": 500, "font-size": size || 34 }, attrs)); return t; }
+      function typedN(t, t0, cps) { return Math.max(0, Math.floor((t - t0) * cps)); }
+
+      // the file label (a whole word on frame 0) and the year typed like a typewriter
+      const lab = el(hud, "g", { "data-vfrey-style-element": "1" });
+      el(lab, "circle", { cx: 52, cy: 160, r: 10, fill: "#ff3b30" });
+      const labT = mono(lab, { x: 74, y: 172, fill: WHITE, "letter-spacing": 6, stroke: "#05080b", "stroke-width": 7, "paint-order": "stroke" }); labT.textContent = "UNSOLVED";
+      const yearG = el(hud, "g", { "data-vfrey-style-element": "1" });
+      const yearT = mono(yearG, { x: 360 - (CFG.year.length * 67.2) / 2, y: 290, fill: WHITE, stroke: "#05080b", "stroke-width": 12, "paint-order": "stroke", "stroke-linejoin": "round", "xml:space": "preserve" }, 112);
+      const yearCur = el(yearG, "rect", { y: 206, width: 50, height: 84, fill: WHITE });
+      const coordT = mono(yearG, { x: 360, y: 346, "text-anchor": "middle", fill: GREYT, "letter-spacing": 6, stroke: "#05080b", "stroke-width": 7, "paint-order": "stroke" }, 34);
+      const YEAR = CFG.year, COORD = CFG.coord;
+      HUD.push((t) => {
+        const inH = SHL && SH1 && t >= SHL.t0, show = inH || t < (SH1 ? SH1.t0 : 1e9), tb = inH ? SHL.t0 + 0.1 : 0.12;
+        yearG.setAttribute("display", show ? "inline" : "none"); lab.setAttribute("display", t < (SH1 ? SH1.t0 : 1e9) ? "inline" : "none"); if (!show) return;
+        const ny = Math.min(YEAR.length, typedN(t, tb, 13)); yearT.textContent = YEAR.slice(0, Math.max(ny, 0));
+        const w = 67.2, x0 = 360 - (YEAR.length * w) / 2, typing = ny < YEAR.length, blink = Math.floor(t * 4) % 2 === 0;
+        yearCur.setAttribute("x", f1(x0 + ny * w + 4)); yearCur.setAttribute("visibility", ((typing || t - tb < 2.0) && (blink || typing)) ? "visible" : "hidden");
+        const nc = Math.min(COORD.length, typedN(t, tb + 0.5, 34)); coordT.textContent = COORD.slice(0, nc);
+      });
+
+      // clue: a white (or red) pen ring, an arrow drawn on, and a typed index card with a paper clip. One builder for the ship and for every scene.
+      const CLUES = [];
+      function circlePath(cx, cy, r, seed) {
+        const q = rng(seed), a0 = q() * TAU, wob = [q() * 6, q() * 6]; let d = "";
+        for (let i = 0; i <= 44; i++) { const u = i / 44, a = a0 + u * TAU * 1.09, rr = r * (1 + 0.035 * Math.sin(3 * a + wob[0]) + 0.02 * Math.sin(5 * a + wob[1]) + 0.05 * u); const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * 0.9; d += (i ? "L" : "M") + f1(x) + "," + f1(y); }
+        return d;
+      }
+      function buildClue(parent, o, getC) {
+        const col = o.col || WHITE, g = el(parent, "g", { display: "none" });
+        const halo = el(g, "path", { fill: "none", stroke: "#05080b", "stroke-width": 10, "stroke-linecap": "round", opacity: 0.5 }), ring = el(g, "path", { fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round" });
+        const lead = el(g, "path", { fill: "none", stroke: col, "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round" }), leadH = el(g, "path", { fill: "none", stroke: "#05080b", "stroke-width": 8, "stroke-linecap": "round", opacity: 0.45 });
+        const cd = el(g, "g", {}), shade = el(cd, "rect", { x: 5, y: 7, height: 62, rx: 4, fill: "#000", opacity: 0.45 }), cr = el(cd, "rect", { height: 62, rx: 4, fill: "#e4ddc9", stroke: "#05080b", "stroke-width": 2 });
+        const rule = el(cd, "line", { x1: 10, y1: 16, y2: 16, stroke: "#b8474a", "stroke-width": 2, opacity: 0.75 }), tx = mono(cd, { fill: INKC, x: 22, y: 48 });
+        const s1 = el(tx, "tspan", {}), s2 = el(tx, "tspan", { fill: "#a32b2e", "font-weight": 800 });
+        const clip = el(cd, "path", { d: "M0,0 v-26 a9,9 0 0 1 18,0 v36 a13,13 0 0 1 -26,0 v-34", fill: "none", stroke: "#b4bdc4", "stroke-width": 3.4, "stroke-linecap": "round" });
+        const full = o.label[0] + o.label[1]; o.g = g; CLUES.push(o);
+        const upd = (t) => {
+          const vis = t >= o.t0 && t < o.t1 + 0.12; g.setAttribute("display", vis ? "inline" : "none"); if (!vis) return;
+          const c = getC(t), cx = c[0], cy = c[1], r = c[2], p = clamp((t - o.t0) / 0.32, 0, 1), d = circlePath(cx, cy, r, o.seed);
+          ring.setAttribute("d", d); halo.setAttribute("d", d); const L = 340 * (r / 60 + 1) * 2.6, off = f1(L * (1 - sine(p)));
+          ring.setAttribute("stroke-dasharray", L); ring.setAttribute("stroke-dashoffset", off); halo.setAttribute("stroke-dasharray", L); halo.setAttribute("stroke-dashoffset", off);
+          const n = Math.min(full.length, typedN(t, o.t0 + 0.4, 36)), pw = Math.max(1, n) * CW + 74, lx = o.lp[0], ly = o.lp[1];
+          cd.setAttribute("transform", "rotate(-1.2 " + lx + " " + ly + ") translate(" + lx + "," + ly + ")"); cd.setAttribute("visibility", n > 0 ? "visible" : "hidden");
+          clip.setAttribute("transform", "translate(" + f1(pw - 34) + ",12)"); cr.setAttribute("width", f1(pw)); shade.setAttribute("width", f1(pw)); rule.setAttribute("x2", f1(pw - 10));
+          s1.textContent = o.label[0].slice(0, n); s2.textContent = o.label[1].slice(0, Math.max(0, n - o.label[0].length));
+          const sx0 = lx + pw / 2, sy0 = ly + 31 < cy ? ly + 64 : ly - 2, ang = Math.atan2(sy0 - cy, sx0 - cx), ex = cx + Math.cos(ang) * r * 1.05, ey = cy + Math.sin(ang) * r * 0.95, lp = out3((t - o.t0 - 0.4 - 0.75 * full.length / 36) / 0.22);
+          const tx2 = lerp(sx0, ex, lp), ty2 = lerp(sy0, ey, lp), dx = ex - sx0, dy = ey - sy0, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, hl = 24;
+          const hd = lp > 0.02 ? " M" + f1(tx2 - hl * (ux * 0.9 - uy * 0.45)) + "," + f1(ty2 - hl * (uy * 0.9 + ux * 0.45)) + " L" + f1(tx2) + "," + f1(ty2) + " L" + f1(tx2 - hl * (ux * 0.9 + uy * 0.45)) + "," + f1(ty2 - hl * (uy * 0.9 - ux * 0.45)) : "";
+          const ld = lp > 0.02 ? "M" + f1(sx0) + "," + f1(sy0) + " L" + f1(tx2) + "," + f1(ty2) + hd : ""; lead.setAttribute("d", ld); leadH.setAttribute("d", ld);
+          g.setAttribute("opacity", f1(t > o.t1 ? 1 - (t - o.t1) / 0.12 : 1));
+        };
+        return upd;
+      }
+      const tEnd = (c) => (c.until[0] === "shot" ? shotOf[shotFor(c.until[1])].t1 + c.until[2] : EV[c.until[1]] + c.until[2]);
+
+      // ------------------------------------------------------------ scenes: one per shot, each with its own camera move and parallax layers (screen space)
+      const scn = document.getElementById("scn"), SCENES = {}, SU = [];
+      function makeScene(id, mv, rain) {
+        const sh = shotOf[shotFor(id)]; if (!sh) return null;
+        const g = el(scn, "g", { display: "none" }), S = { id, g, t0: sh.t0, t1: sh.t1, mv, rain: !!rain, layers: [] };
+        S.layer = (k) => { const l = { g: el(g, "g", {}), k }; S.layers.push(l); return l.g; }; SCENES[id] = S; return S;
+      }
+      const rgr = (id, stops, attrs) => { const g = el(defs, "radialGradient", Object.assign({ id }, attrs)); stops.forEach((s) => el(g, "stop", { offset: s[0], "stop-color": s[1], "stop-opacity": s[2] })); };
+      rgr("gVig", [[0.45, "#030508", 0], [1, "#030508", 0.8]], { cx: 0.5, cy: 0.5, r: 0.78 });
+      rgr("gCloud", [[0, "#05080b", 0.9], [1, "#05080b", 0]], {});
+      rgr("gPool", [[0, "#ffb866", 0.34], [1, "#ffb866", 0]], {});
+      rgr("gGlass", [[0, "#2c3944", 1], [1, "#0a1015", 1]], {});
+      grad("gDesk", 0, 0, 0, 1, [[0, "#241b14"], [1, "#0b0807"]]);
+      grad("gWood", 0, 0, 0, 1, [[0, "#3b2c1d"], [1, "#1b130d"]]);
+      grad("gBarrel", 0, 0, 1, 0, [[0, "#0b0d0f"], [0.3, "#3a3024"], [0.5, "#5d4b36"], [0.72, "#2b241b"], [1, "#08090b"]]);
+      grad("gStorm", 0, 0, 0, 1, [[0, "#06090d"], [0.45, "#1b252d"], [0.7, "#52616c"], [1, "#2a343c"]]);
+      grad("gHoldWall", 0, 0, 0, 1, [[0, "#080b0e"], [0.6, "#1b1710"], [1, "#0b0a08"]]);
+      grad("gFlashHull", 0, 0, 0, 1, [[0, "#dbe9f5", 0.65], [0.5, "#9fb5c8", 0.18], [1, "#9fb5c8", 0]]);
+      grad("gCab", 0, 0, 0, 1, [[0, "#17120d"], [1, "#0b0907"]]);
+      function updScenes(t) {
+        let any = false, rain = true;
+        for (const id in SCENES) {
+          const S = SCENES[id], on = t >= S.t0 - 1e-6 && t < S.t1 - 1e-6; S.g.setAttribute("display", on ? "inline" : "none"); if (!on) continue;
+          any = true; rain = S.rain; const u = clamp((t - S.t0) / Math.max(0.1, S.t1 - S.t0), 0, 1), e = 0.4 * u + 0.6 * sine(u), m = S.mv, s = lerp(m.s[0], m.s[1], e), x = lerp(m.x[0], m.x[1], e), y = lerp(m.y[0], m.y[1], e);
+          S.layers.forEach((l) => { const sk = 1 + (s - 1) * l.k; l.g.setAttribute("transform", "translate(" + f1(360 + x * l.k) + "," + f1(640 + y * l.k) + ") scale(" + sk.toFixed(4) + ") translate(-360,-640)"); });
+        }
+        VIG.setAttribute("display", any ? "inline" : "none"); rainC.style.opacity = any && !rain ? "0" : "1";
+      }
+      const sceneUpd = (S, fn) => SU.push({ S, fn });
+      function wood(parent, x, y, w, h, seed, base) {
+        const q = rng(seed); el(parent, "rect", { x, y, width: w, height: h, fill: base || "url(#gWood)" });
+        for (let i = 0; i < Math.ceil(w / 110); i++) el(parent, "rect", { x: x + i * 110, y, width: 3, height: h, fill: "#040302", opacity: 0.75 });
+        for (let k = 0; k < Math.round(w * h / 9000); k++) { const gx = x + q() * w, gy = y + q() * h; el(parent, "path", { d: "M" + f1(gx) + "," + f1(gy) + " q" + f1((q() - 0.5) * 12) + ",50 " + f1((q() - 0.5) * 14) + "," + f1(90 + q() * 160), fill: "none", stroke: "#0d0805", "stroke-width": 1.4, opacity: 0.5 }); }
+      }
+      function desk(S, seed) {
+        const bg = S.layer(0.55), fg = S.layer(1.3);
+        wood(bg, -120, -120, 960, 1520, seed, "url(#gDesk)");
+        el(bg, "ellipse", { cx: 360, cy: 640, rx: 470, ry: 560, fill: "url(#gPool)" });
+        el(bg, "circle", { cx: 640, cy: 1130, r: 40, fill: "none", stroke: "#0b0705", "stroke-width": 6, opacity: 0.6 });
+        // pencil, magnifier, string, clips in the foreground
+        const pc = el(fg, "g", { transform: "rotate(-14 130 1190)" }); el(pc, "rect", { x: 20, y: 1176, width: 230, height: 24, fill: "#a58a3c" }); el(pc, "rect", { x: 20, y: 1176, width: 230, height: 7, fill: "#d6bd62", opacity: 0.6 }); poly(pc, [[250, 1176], [250, 1200], [292, 1188]], { fill: "#d9c9a0" }); poly(pc, [[278, 1182], [278, 1194], [292, 1188]], { fill: "#14110d" }); el(pc, "rect", { x: 6, y: 1176, width: 16, height: 24, fill: "#b45a52" });
+        const mg = el(fg, "g", { transform: "translate(600,1130) rotate(30)" }); el(mg, "circle", { r: 74, fill: "#9db3c2", opacity: 0.1 }); el(mg, "circle", { r: 74, fill: "none", stroke: "#2b2419", "stroke-width": 14 }); el(mg, "circle", { r: 74, fill: "none", stroke: "#8c7c55", "stroke-width": 3, opacity: 0.8 }); el(mg, "rect", { x: 70, y: -11, width: 118, height: 22, rx: 8, fill: "#1b1510" });
+        const sl = el(fg, "g", { transform: "translate(36,1070) rotate(-3)" }); el(sl, "rect", { x: 8, y: 10, width: 440, height: 110, fill: "#000", opacity: 0.45 }); el(sl, "rect", { width: 440, height: 110, fill: "#d9d2bd" }); el(sl, "line", { x1: 10, y1: 30, x2: 430, y2: 30, stroke: "#b8474a", "stroke-width": 2, opacity: 0.7 });
+        const slt = mono(sl, { x: 22, y: 78, fill: INKC, "font-weight": 800, "letter-spacing": 2 }, 34); slt.textContent = CFG.close; clipP(sl, 34, 6, -3);
+        clipP(fg, 470, 1050, -20); clipP(fg, 520, 1210, 40);
+        return { bg, fg };
+      }
+      function clipP(parent, x, y, rot) { return el(parent, "path", { d: "M0,0 v-34 a10,10 0 0 1 20,0 v44 a15,15 0 0 1 -30,0 v-42", fill: "none", stroke: "#b8c1c8", "stroke-width": 3.6, "stroke-linecap": "round", transform: "translate(" + x + "," + y + ") rotate(" + (rot || 0) + ")" }); }
+      function card(parent, x, y, w, h, rot, tape, clips) {
+        const g = el(parent, "g", { display: "none" }), inner = el(g, "g", {});
+        el(inner, "rect", { x: 9, y: 14, width: w, height: h, rx: 6, fill: "#000", opacity: 0.5 });
+        el(inner, "rect", { x: 0, y: 0, width: w, height: h, rx: 6, fill: PAPER });
+        el(inner, "rect", { x: 0, y: 0, width: w, height: h, rx: 6, fill: "none", stroke: "#8e989f", "stroke-width": 2 });
+        el(inner, "line", { x1: 0, y1: 78, x2: w, y2: 78, stroke: "#b8474a", "stroke-width": 3, opacity: 0.7 });
+        for (let k = 0; 118 + k * 44 < h - 20; k++) el(inner, "line", { x1: 14, y1: 118 + k * 44, x2: w - 14, y2: 118 + k * 44, stroke: "#8fa0ae", "stroke-width": 1.4, opacity: 0.4 });
+        if (tape) el(inner, "rect", { x: w / 2 - 60, y: -18, width: 120, height: 36, fill: "#d9d4c2", opacity: 0.8, transform: "rotate(-2 " + w / 2 + " 0)" });
+        if (clips) clipP(inner, w - 76, 4, 4);
+        return { g, inner, x, y, w, h, rot };
+      }
+      function place(c, t, t0, t1) {
+        const vis = t >= t0 && t < t1; c.g.setAttribute("display", vis ? "inline" : "none"); if (!vis) return false;
+        const p = out4((t - t0) / 0.42), q = clamp((t1 - t) / 0.2, 0, 1), off = (1 - p) * -60 + (1 - q) * -30;
+        c.g.setAttribute("transform", "translate(" + c.x + "," + f1(c.y + off) + ") rotate(" + c.rot + " " + c.w / 2 + " " + c.h / 2 + ")"); c.g.setAttribute("opacity", f1(Math.min(p * 1.4, 1) * q));
+        return true;
+      }
+      function landPoly(parent, pts, f, fill) { return el(parent, "path", { d: "M" + pts.map((p) => { const q = f(p[0], p[1]); return f1(q[0]) + "," + f1(q[1]); }).join(" L") + " Z", fill, stroke: "#5a666f", "stroke-width": 1.4 }); }
+      function grid(parent, x0, y0, w, h, nx, ny) { for (let i = 0; i <= nx; i++) el(parent, "line", { x1: x0 + (w * i) / nx, y1: y0, x2: x0 + (w * i) / nx, y2: y0 + h, stroke: "#8a959d", "stroke-width": 1, opacity: 0.55 }); for (let j = 0; j <= ny; j++) el(parent, "line", { x1: x0, y1: y0 + (h * j) / ny, x2: x0 + w, y2: y0 + (h * j) / ny, stroke: "#8a959d", "stroke-width": 1, opacity: 0.55 }); }
+      function pin(parent, x, y) { const g = el(parent, "g", {}); el(g, "circle", { cx: x, cy: y, r: 15, fill: RED, stroke: "#fff", "stroke-width": 3 }); el(g, "circle", { cx: x, cy: y, r: 5, fill: "#fff" }); return g; }
+      const TXT = (parent, attrs, size) => mono(parent, Object.assign({ fill: INKC, "font-weight": 800, stroke: PAPER, "stroke-width": 7, "paint-order": "stroke" }, attrs), size);
+
+      // ---- B: the route on a chart, on the desk
+      const SB = makeScene("route", { s: [1.0, 1.05], x: [6, -10], y: [10, -24] });
+      let RC = null;
+      if (SB) {
+        desk(SB, 11); const mid = SB.layer(1); RC = card(mid, 40, 300, 640, 560, -1.6, true, true);
+        el(RC.inner, "text", { x: 30, y: 58, "font-family": '"JetBrains Mono", monospace', "font-weight": 800, "font-size": 44, fill: INKC, "letter-spacing": 3 }).textContent = "BOUND FOR GENOA";
+        const ox = 30, oy = 104, mw = 580, mh = 420, lon0 = -80, lat0 = 54, kx = mw / 96, ky = mh / 26, P = (lo, la) => [ox + (lo - lon0) * kx, oy + (lat0 - la) * ky];
+        el(defs, "clipPath", { id: "cpRoute" }).appendChild(el(null, "rect", { x: ox, y: oy, width: mw, height: mh }));
+        el(RC.inner, "rect", { x: ox, y: oy, width: mw, height: mh, fill: "#a5b8c5" });
+        const mg = el(RC.inner, "g", { "clip-path": "url(#cpRoute)" }); grid(mg, ox, oy, mw, mh, 14, 7);
+        landPoly(mg, [[-84,56],[-60,56],[-60.5,48.5],[-66,45],[-70,43.6],[-70.4,41.8],[-74,40.6],[-75.4,38.4],[-76,36.8],[-75.5,35.2],[-78,33.8],[-81,31.5],[-80.2,27.5],[-80.2,25.6],[-81.2,25.3],[-82.8,27.5],[-82.7,29.6],[-85,29.8],[-90,29.2],[-97,27],[-97,26],[-84,26]], P, "#364550");
+        landPoly(mg, [[20,56],[14,56],[8,54],[5,53],[1.5,51],[-1.5,48.7],[-4.7,48.4],[-1.2,46],[-1.8,43.4],[-9,43.2],[-9.5,39],[-8.9,37],[-6.3,36.5],[-5.6,36.05],[-2,36.8],[-0.5,38.2],[0,39.5],[0.8,41],[3.2,42],[3.2,43.3],[6,43.1],[7.5,43.8],[8.9,44.4],[9.9,44],[10.5,43],[12.2,41.9],[14,40.8],[15.7,39.9],[16,38],[16.6,38.6],[17.1,39],[16.5,39.9],[18.5,40.2],[16,41.5],[14,42.5],[12.5,44],[12.4,45.5],[13.7,45.6],[15,45],[18,42.5],[20,42]], P, "#364550");
+        landPoly(mg, [[-13,28],[-10,30],[-9.8,31.5],[-6.8,34],[-5.9,35.8],[-2.5,35.2],[1,36.6],[5,36.8],[10,37.2],[11,36.9],[11,35],[10.2,33.5],[11.5,33.2],[15,32.3],[20,32],[20,26],[-13,26]], P, "#364550");
+        const ny = P(-74, 40.7), gn = P(8.9, 44.4), c1 = P(-55, 42.8), c2 = P(-30, 39.6), c3 = P(-12, 37), gb = P(-5.6, 36.05), c4 = P(2, 37.4), c5 = P(5.2, 41), c6 = P(7, 43.4), rd = "M" + f1(ny[0]) + "," + f1(ny[1]) + " C" + [c1, c2, c3].map((q) => f1(q[0]) + "," + f1(q[1])).join(" ") + " L" + f1(gb[0]) + "," + f1(gb[1]) + " Q" + f1(c4[0]) + "," + f1(c4[1]) + " " + f1(c5[0]) + "," + f1(c5[1]) + " Q" + f1(c6[0]) + "," + f1(c6[1]) + " " + f1(gn[0]) + "," + f1(gn[1]);
+        RC.dash = el(mg, "path", { d: rd, fill: "none", stroke: INKC, "stroke-width": 5, "stroke-linecap": "round" });
+        RC.nyPin = pin(RC.inner, ny[0], ny[1]); RC.gnPin = pin(RC.inner, gn[0], gn[1]);
+        RC.nyT = TXT(RC.inner, { x: ny[0] + 24, y: ny[1] + 56 }); RC.nyT.textContent = "NEW YORK"; RC.gnT = TXT(RC.inner, { x: gn[0] + 4, y: gn[1] - 34, "text-anchor": "end" }); RC.gnT.textContent = "GENOA";
+        const atl = TXT(RC.inner, { x: P(-42, 47)[0], y: P(-42, 47)[1], "text-anchor": "middle", "letter-spacing": 5, "font-weight": 500, fill: "#4c5f6c", stroke: "none" }, 34); atl.textContent = "ATLANTIC"; const sub = TXT(RC.inner, { x: 30, y: 556 }, 34); sub.setAttribute("stroke", "none"); sub.setAttribute("fill", "#58626a"); sub.textContent = "BRIGANTINE MARY CELESTE";
+        sceneUpd(SB, (t) => {
+          if (!place(RC, t, SB.t0 + 0.02, SB.t1 + 0.05)) return;
+          const a = t >= EV.ny - 0.1, b = t >= EV.gn - 0.1; RC.nyPin.setAttribute("visibility", a ? "visible" : "hidden"); RC.nyT.setAttribute("visibility", a ? "visible" : "hidden"); RC.gnPin.setAttribute("visibility", b ? "visible" : "hidden"); RC.gnT.setAttribute("visibility", b ? "visible" : "hidden");
+          const L = RC.dash.getTotalLength(), prog = clamp((t - EV.ny + 0.1) / Math.max(0.4, EV.gn - EV.ny + 0.1), 0, 1), segs = []; let dpos = 0; const shown = L * sine(prog); while (dpos < shown) { segs.push(Math.min(16, shown - dpos), 10); dpos += 26; }
+          RC.dash.setAttribute("stroke-dasharray", segs.length ? segs.join(" ") + " 0 " + L : "0 " + L); RC.dash.setAttribute("visibility", a ? "visible" : "hidden");
+        });
+      }
+
+      // ---- C: ten pawns on an index card (family, then seven crew)
+      const SC = makeScene("roster", { s: [1.0, 1.05], x: [18, -18], y: [0, -10] });
+      const PAWNS = [];
+      if (SC) {
+        desk(SC, 23); const mid = SC.layer(1), RO = card(mid, 40, 330, 640, 600, 1.4, true, true);
+        const hd = el(RO.inner, "text", { x: 30, y: 58, "font-family": '"JetBrains Mono", monospace', "font-weight": 800, "font-size": 48, fill: INKC }); el(hd, "tspan", {}).textContent = "ABOARD - "; el(hd, "tspan", { fill: "#a32b2e" }).textContent = "10";
+        const pawn = (cx, base, h) => { const gh = el(RO.inner, "g", { fill: "none", stroke: "#7d8c99", "stroke-width": 3, "stroke-dasharray": "7 6", opacity: 0.8 }); el(gh, "circle", { cx, cy: base - h * 0.8, r: h * 0.19 }); el(gh, "path", { d: "M" + f1(cx - h * 0.3) + "," + f1(base) + " Q" + f1(cx - h * 0.32) + "," + f1(base - h * 0.52) + " " + f1(cx) + "," + f1(base - h * 0.56) + " Q" + f1(cx + h * 0.32) + "," + f1(base - h * 0.52) + " " + f1(cx + h * 0.3) + "," + f1(base) + " Z" }); const g = el(RO.inner, "g", { visibility: "hidden" }); el(g, "circle", { cx, cy: base - h * 0.8, r: h * 0.19, fill: INKC }); el(g, "path", { d: "M" + f1(cx - h * 0.3) + "," + f1(base) + " Q" + f1(cx - h * 0.32) + "," + f1(base - h * 0.52) + " " + f1(cx) + "," + f1(base - h * 0.56) + " Q" + f1(cx + h * 0.32) + "," + f1(base - h * 0.52) + " " + f1(cx + h * 0.3) + "," + f1(base) + " Z", fill: INKC }); PAWNS.push({ g }); };
+        pawn(240, 310, 200); pawn(320, 310, 176); pawn(400, 310, 112); for (let i = 0; i < 7; i++) pawn(70 + i * 83, 510, 136);
+        const fl = TXT(RO.inner, { x: 320, y: 358, "text-anchor": "middle", "letter-spacing": 4 }); fl.textContent = "FAMILY"; const cl = TXT(RO.inner, { x: 320, y: 570, "text-anchor": "middle", "letter-spacing": 4 }); cl.textContent = "CREW";
+        const ROT = [EV.r1, EV.r2, EV.r2 + 0.12, EV.r3, EV.r3 + 0.1, EV.r3 + 0.2, EV.r3 + 0.3, EV.r3 + 0.4, EV.r3 + 0.5, EV.r3 + 0.6];
+        sceneUpd(SC, (t) => {
+          if (!place(RO, t, SC.t0 + 0.02, SC.t1 + 0.05)) return;
+          PAWNS.forEach((p, i) => { const u = (t - ROT[i]) / 0.25; p.g.setAttribute("visibility", u >= 0 ? "visible" : "hidden"); p.g.setAttribute("transform", "translate(0," + f1((1 - out4(u)) * 22) + ")"); p.g.setAttribute("opacity", f1(clamp(u * 3, 0, 1))); });
+          fl.setAttribute("visibility", t >= ROT[1] - 0.05 ? "visible" : "hidden"); cl.setAttribute("visibility", t >= ROT[3] - 0.05 ? "visible" : "hidden");
+        });
+      }
+
+      // ---- D: the hold, barrels in lantern light
+      function barrel(p, cx, cy, w, h) {
+        const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2, bl = w * 0.1;
+        el(p, "path", { d: "M" + f1(x0 + w * 0.06) + "," + f1(y0) + " Q" + f1(x0 - bl) + "," + f1(cy) + " " + f1(x0 + w * 0.06) + "," + f1(y1) + " L" + f1(x1 - w * 0.06) + "," + f1(y1) + " Q" + f1(x1 + bl) + "," + f1(cy) + " " + f1(x1 - w * 0.06) + "," + f1(y0) + " Z", fill: "url(#gBarrel)", stroke: "#050607", "stroke-width": 2 });
+        for (let k = 1; k < 6; k++) { const x = x0 + (w * k) / 6; el(p, "path", { d: "M" + f1(x) + "," + f1(y0) + " Q" + f1(x + (x - cx) * 0.13) + "," + f1(cy) + " " + f1(x) + "," + f1(y1), fill: "none", stroke: "#060708", "stroke-width": 1.6, opacity: 0.55 }); }
+        [0.13, 0.33, 0.67, 0.87].forEach((f) => { const hw = (w / 2) * (0.86 + 0.2 * Math.sin(Math.PI * f)), y = y0 + h * f; el(p, "path", { d: "M" + f1(cx - hw) + "," + f1(y) + " Q" + f1(cx) + "," + f1(y + h * 0.045) + " " + f1(cx + hw) + "," + f1(y), fill: "none", stroke: "#0a0d10", "stroke-width": h * 0.055 }); el(p, "path", { d: "M" + f1(cx - hw) + "," + f1(y - h * 0.02) + " Q" + f1(cx) + "," + f1(y + h * 0.025) + " " + f1(cx + hw) + "," + f1(y - h * 0.02), fill: "none", stroke: "#9aa7b0", "stroke-width": 1.8, opacity: 0.45 }); });
+      }
+      const SD = makeScene("hold", { s: [1.0, 1.1], x: [-16, 22], y: [10, -18] }); let holdLamp = null;
+      if (SD) {
+        const bg = SD.layer(0.5), mid = SD.layer(0.85), fg = SD.layer(1.25), ui = SD.layer(0.85);
+        el(bg, "rect", { x: -140, y: -140, width: 1000, height: 1560, fill: "url(#gHoldWall)" });
+        poly(bg, [[-140, -140], [860, -140], [520, 430], [200, 430]], { fill: "#07090b" });
+        [-100, 80, 250, 360, 470, 640, 820].forEach((x) => { const x2 = 360 + (x - 360) * 0.38; poly(bg, [[x - 18, -140], [x + 18, -140], [x2 + 7, 430], [x2 - 7, 430]], { fill: "#14110c", stroke: "#2b2418", "stroke-width": 1.5 }); });
+        [40, 190, 320].forEach((y, i) => { const k = 0.38 + i * 0.2, hw = 520 * (1 - k * 0.0); poly(bg, [[-140, y], [860, y], [860, y + 30 - i * 5], [-140, y + 30 - i * 5]], { fill: "#0f0d0a", stroke: "#2b2418", "stroke-width": 1.5 }); });
+        poly(bg, [[-140, -140], [200, 430], [200, 880], [-140, 1180]], { fill: "#0c1013" }); poly(bg, [[860, -140], [520, 430], [520, 880], [860, 1180]], { fill: "#0c1013" });
+        for (let i = 0; i < 9; i++) { const y = -80 + i * 150, y2 = 430 + (i - 3) * 52; el(bg, "path", { d: "M-140," + y + " L200," + f1(Math.max(430, y2 + 100)), stroke: "#2a2014", "stroke-width": 20, opacity: 0.6, fill: "none" }); el(bg, "path", { d: "M860," + y + " L520," + f1(Math.max(430, y2 + 100)), stroke: "#2a2014", "stroke-width": 20, opacity: 0.6, fill: "none" }); }
+        poly(bg, [[200, 430], [520, 430], [520, 880], [200, 880]], { fill: "#120f0a" });
+        for (let i = 0; i < 9; i++) el(bg, "line", { x1: 200, y1: 430 + i * 51, x2: 520, y2: 430 + i * 51, stroke: "#050403", "stroke-width": 2, opacity: 0.8 });
+        poly(bg, [[-140, 1180], [200, 880], [520, 880], [860, 1180], [860, 1420], [-140, 1420]], { fill: "#120d08" });
+        for (let i = 0; i < 11; i++) { const x = -140 + i * 100; el(bg, "line", { x1: 360 + (x - 360) * 0.4, y1: 880, x2: x, y2: 1420, stroke: "#050403", "stroke-width": 2.5, opacity: 0.8 }); }
+        const water = el(bg, "path", { fill: "#1a2830", opacity: 0.55 }), wlite = el(bg, "path", { fill: "none", stroke: "#ffcf8a", "stroke-width": 2, opacity: 0.35 });
+        [[260, 720], [360, 720], [460, 720], [310, 610], [410, 610], [360, 500]].forEach((b) => barrel(mid, b[0], b[1], 98, 120));
+        [[10, 900, 210, 250], [10, 660, 200, 240], [150, 960, 230, 260]].forEach((b) => barrel(mid, b[0], b[1], b[2], b[3])); [[710, 900, 210, 250], [710, 660, 200, 240], [570, 960, 230, 260]].forEach((b) => barrel(mid, b[0], b[1], b[2], b[3]));
+        barrel(fg, 70, 1230, 380, 440); barrel(fg, 650, 1240, 360, 420);
+        // lantern
+        const lamp = el(mid, "g", {}); el(lamp, "line", { x1: 360, y1: -140, x2: 360, y2: 150, stroke: "#05070a", "stroke-width": 4 }); el(lamp, "rect", { x: 336, y: 150, width: 48, height: 62, rx: 6, fill: "#2a2116", stroke: "#0a0a0a", "stroke-width": 4 }); el(lamp, "rect", { x: 344, y: 160, width: 32, height: 44, rx: 4, fill: "#ffdca0" });
+        const glow = el(mid, "circle", { cx: 360, cy: 190, r: 360, fill: "url(#gPool)" }); holdLamp = glow;
+        const ringLayer = mid;
+        sceneUpd(SD, (t) => { let d = "M-140,1190"; for (let x = -140; x <= 860; x += 20) d += " L" + x + "," + f1(1200 + 6 * Math.sin(x * 0.03 + t * 1.6) + 4 * Math.sin(x * 0.07 - t * 2.1)); d += " L860,1420 L-140,1420 Z"; water.setAttribute("d", d); wlite.setAttribute("d", d.split(" L860,1420")[0]); glow.setAttribute("opacity", f1(0.85 + 0.1 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 13.1))); });
+        SD.ui = ui; SD.mid = mid;
+      }
+
+      // ---- E: the empty davits, cut falls swinging
+      const SE = makeScene("davits", { s: [1.0, 1.1], x: [34, -34], y: [0, -10] }, true); let BAKE_E = null; const DAV = [];
+      if (SE) {
+        const bg = SE.layer(0.35), mid = SE.layer(1), fg = SE.layer(1.3), ui = SE.layer(1);
+        el(bg, "rect", { x: -260, y: -260, width: 1240, height: 1060, fill: "url(#gStorm)" });
+        el(bg, "circle", { cx: 570, cy: 320, r: 64, fill: "#d6dfe5", opacity: 0.5 }); [[420, 300, 360, 40], [560, 380, 420, 50], [320, 470, 520, 60], [600, 560, 460, 70]].forEach((c) => el(bg, "ellipse", { cx: c[0], cy: c[1], rx: c[2], ry: c[3], fill: "url(#gCloud)" }));
+        const bands = [["#25333c", 770, 14, 150, 0.7], ["#1a2730", 850, 22, 200, 1.3], ["#111b22", 950, 30, 260, 1.9], ["#0a1116", 1070, 40, 320, 2.6]].map((b) => ({ p: el(bg, "path", { fill: b[0] }), l: el(bg, "path", { fill: "none", stroke: "#a9bccb", "stroke-width": 2.4, opacity: 0.55 }), y: b[1], a: b[2], wl: b[3], ph: b[4] }));
+        sceneUpd(SE, (t) => bands.forEach((b) => { let d = "M-260,1500 L-260," + f1(b.y), top = ""; for (let x = -260; x <= 980; x += 16) { const y = b.y + b.a * Math.sin(x / b.wl * 6 + t * 1.1 + b.ph) + b.a * 0.4 * Math.sin(x / b.wl * 15 - t * 1.7); d += " L" + x + "," + f1(y); top += (top ? " L" : "M") + x + "," + f1(y); } b.p.setAttribute("d", d + " L980,1500 Z"); b.l.setAttribute("d", top); }));
+        const dav = (x0, x1, tipx) => { const d = "M" + x0 + ",1060 L" + x0 + ",660 Q" + x0 + ",420 " + tipx + ",392"; const sd = x0 < 360 ? 1 : -1; el(mid, "path", { d, fill: "none", stroke: "#05070a", "stroke-width": 50, "stroke-linecap": "round" }); el(mid, "path", { d, fill: "none", stroke: "#1c252c", "stroke-width": 36, "stroke-linecap": "round" }); el(mid, "path", { d, fill: "none", stroke: "#8da0ae", "stroke-width": 5, opacity: 0.65, transform: "translate(" + (-sd * 10) + ",0)" }); el(mid, "path", { d: "M" + x0 + ",840 L" + (x0 + sd * 90) + ",1000 M" + x0 + ",760 L" + (x0 + sd * 60) + ",1000", fill: "none", stroke: "#0b0f13", "stroke-width": 14 }); el(mid, "rect", { x: x0 - 52, y: 986, width: 104, height: 36, rx: 6, fill: "#0b0f13", stroke: "#8da0ae", "stroke-width": 2 }); el(mid, "circle", { cx: tipx, cy: 398, r: 32, fill: "#0b0f13", stroke: "#8da0ae", "stroke-width": 4 }); el(mid, "circle", { cx: tipx, cy: 398, r: 11, fill: "#8da0ae" }); el(mid, "path", { d: "M" + tipx + ",430 l0,16 a8,8 0 1 0 8,8", fill: "none", stroke: "#8da0ae", "stroke-width": 4 }); };
+        dav(110, 0, 276); dav(610, 0, 444);
+        const ROPES = [{ ax: 276, ay: 418, n: 11, seg: 34, seed: 31 }, { ax: 444, ay: 418, n: 11, seg: 34, seed: 32 }, { ax: 176, ay: 1006, n: 7, seg: 30, seed: 33, dy: -0.6 }, { ax: 560, ay: 1006, n: 7, seg: 30, seed: 34, dy: -0.6 }];
+        BAKE_E = RopeBake.bake({ ropes: ROPES, anchorAt: (t, i) => [ROPES[i].ax, ROPES[i].ay], duration: END + 1, accel: (t) => [-100 * Math.sin(t * 1.55) - 40 * Math.sin(t * 3.1), 0] });
+        ROPES.forEach((r, i) => DAV.push({ dark: el(mid, "path", { fill: "none", stroke: "#05070a", "stroke-width": 16, "stroke-linecap": "round", "stroke-linejoin": "round" }), lite: el(mid, "path", { fill: "none", stroke: "#b29d74", "stroke-width": 8, "stroke-linecap": "round", "stroke-linejoin": "round" }), fray: el(mid, "path", { fill: "none", stroke: "#b29d74", "stroke-width": 3.4, "stroke-linecap": "round" }) }));
+        const tmpE = [];
+        sceneUpd(SE, (t) => ROPES.forEach((r, i) => { const pts = RopeBake.pose(BAKE_E, i, t, tmpE); let d = "M" + f1(pts[0][0]) + "," + f1(pts[0][1]); for (let k = 1; k < pts.length; k++) d += "L" + f1(pts[k][0]) + "," + f1(pts[k][1]); DAV[i].dark.setAttribute("d", d); DAV[i].lite.setAttribute("d", d); const e = pts[pts.length - 1], b = pts[pts.length - 2], ang = Math.atan2(e[1] - b[1], e[0] - b[0]); let fr = ""; for (let k = -1; k <= 1; k++) { const a = ang + k * 0.5; fr += "M" + f1(e[0]) + "," + f1(e[1]) + " l" + f1(Math.cos(a) * 15) + "," + f1(Math.sin(a) * 15); } DAV[i].fray.setAttribute("d", fr); }));
+        // the rail
+        wood(fg, -140, 1030, 1000, 400, 41, "url(#gWood)"); el(fg, "rect", { x: -140, y: 1000, width: 1000, height: 36, fill: "#2a3037" }); el(fg, "rect", { x: -140, y: 1000, width: 1000, height: 8, fill: "#9fb1be", opacity: 0.55 }); el(fg, "rect", { x: -140, y: 1036, width: 1000, height: 6, fill: "#000", opacity: 0.6 });
+        for (let i = 0; i < 6; i++) el(fg, "path", { d: "M" + (i * 150 - 40) + ",1040 q8,60 -6,150", stroke: "#a9bccb", "stroke-width": 2, opacity: 0.35, fill: "none" });
+        [70, 250, 450, 640].forEach((x) => { el(fg, "rect", { x: x - 14, y: 940, width: 28, height: 76, rx: 6, fill: "#0b0f13", stroke: "#8da0ae", "stroke-width": 2.2 }); el(fg, "rect", { x: x - 14, y: 940, width: 7, height: 76, rx: 3, fill: "#cfe0ee", opacity: 0.25 }); });
+        [1110, 1200, 1290].forEach((y) => el(fg, "path", { d: "M-140," + y + " Q360," + (y + 10) + " 860," + y, fill: "none", stroke: "#050403", "stroke-width": 4 })); [[150, 1150, 70], [560, 1170, 60]].forEach((c) => { for (let k = 0; k < 4; k++) el(fg, "ellipse", { cx: c[0], cy: c[1], rx: c[2] - k * 9, ry: (c[2] - k * 9) * 0.38, fill: "none", stroke: "#b29d74", "stroke-width": 7, opacity: 0.8 - k * 0.12 }); });
+        SE.ui = ui; SE.mid = mid;
+      }
+
+      // ---- F: the captain's cabin, desk with outlines where the instruments were
+      const SF = makeScene("cabin", { s: [1.06, 1.14], x: [0, -6], y: [150, -110] });
+      if (SF) {
+        const bg = SF.layer(0.5), mid = SF.layer(1), ui = SF.layer(1);
+        el(bg, "rect", { x: -140, y: -240, width: 1000, height: 1100, fill: "url(#gCab)" });
+        for (let i = 0; i < 10; i++) el(bg, "rect", { x: -140 + i * 100, y: -240, width: 98, height: 1100, fill: i % 2 ? "#0e0b08" : "#120e0a", stroke: "#050403", "stroke-width": 2 });
+        el(bg, "ellipse", { cx: 200, cy: 330, rx: 360, ry: 420, fill: "url(#gPool)" });
+        const ph = el(bg, "g", {}); el(ph, "circle", { cx: 540, cy: 240, r: 128, fill: "#2a2116", stroke: "#6b5a38", "stroke-width": 20 }); el(ph, "circle", { cx: 540, cy: 240, r: 106, fill: "url(#gGlass)" });
+        const rainP = el(ph, "path", { fill: "none", stroke: "#b8c9d6", "stroke-width": 2, opacity: 0.45, "stroke-linecap": "round" }); el(ph, "circle", { cx: 540, cy: 240, r: 106, fill: "none", stroke: "#000", "stroke-width": 3, opacity: 0.6 });
+        sceneUpd(SF, (t) => { let d = ""; for (let i = 0; i < 16; i++) { const x = 450 + ((i * 53) % 190), y = ((t * (260 + (i % 5) * 70) + i * 71) % 260) + 135; d += "M" + (x - (y - 135) * 0.17).toFixed(0) + "," + y.toFixed(0) + " l-6,26 "; } rainP.setAttribute("d", d); });
+        el(bg, "rect", { x: -100, y: 470, width: 380, height: 22, fill: "#2a1f14", stroke: "#050403", "stroke-width": 2 });
+        [[-80, 70, 26, "#3a1d1a"], [-50, 86, 24, "#1e2a2f"], [-24, 62, 28, "#3a2f1a"], [6, 78, 22, "#2b2336"], [30, 70, 26, "#1f2a1e"], [60, 90, 24, "#3b2a1a"], [86, 66, 28, "#262a31"]].forEach((b) => el(bg, "rect", { x: b[0] + 20, y: 470 - b[1], width: b[2], height: b[1], fill: b[3], stroke: "#050403", "stroke-width": 1.5 }));
+        poly(mid, [[-160, 720], [880, 720], [940, 1400], [-220, 1400]], { fill: "url(#gWood)" });
+        for (let i = 0; i < 9; i++) el(mid, "line", { x1: 360 + (i - 4) * 28, y1: 720, x2: 360 + (i - 4) * 150, y2: 1400, stroke: "#050403", "stroke-width": 2.5, opacity: 0.7 });
+        el(mid, "rect", { x: -160, y: 704, width: 1040, height: 18, fill: "#46341f" }); el(mid, "rect", { x: -160, y: 704, width: 1040, height: 4, fill: "#b79a68", opacity: 0.5 });
+        el(mid, "ellipse", { cx: 330, cy: 960, rx: 400, ry: 300, fill: "url(#gPool)" });
+        const dash = (el0) => { el0.setAttribute("stroke-dasharray", "14 10"); return el0; }, chalk = { fill: "none", stroke: "#e6e1d2", "stroke-width": 3.6, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0.85 };
+        // sextant outline (a clean imprint and a dashed chalk line)
+        const sx = el(mid, "g", { transform: "translate(230,850) rotate(-8)" }); const sext = "M0,70 L-96,-82 A160,160 0 0 1 96,-82 Z"; el(sx, "path", { d: sext, fill: "#fff", opacity: 0.07 }); dash(el(sx, "path", Object.assign({ d: sext }, chalk))); dash(el(sx, "path", Object.assign({ d: "M-70,-30 L-150,-70 M0,70 L60,-82" }, chalk)));
+        const ch = el(mid, "g", { transform: "translate(420,860) rotate(5)" }); el(ch, "rect", { x: -66, y: -66, width: 132, height: 132, rx: 8, fill: "#fff", opacity: 0.07 }); dash(el(ch, "rect", Object.assign({ x: -66, y: -66, width: 132, height: 132, rx: 8 }, chalk))); dash(el(ch, "circle", Object.assign({ cx: 0, cy: 0, r: 40 }, chalk)));
+        const pp = el(mid, "g", { transform: "translate(520,1005) rotate(-5)" }); el(pp, "rect", { x: -110, y: -70, width: 220, height: 140, fill: "#fff", opacity: 0.06 }); dash(el(pp, "rect", Object.assign({ x: -110, y: -70, width: 220, height: 140 }, chalk)));
+        // what stayed: the log book, an inkwell, a quill
+        const lb = el(mid, "g", { transform: "translate(80,1195) rotate(6)" }); el(lb, "rect", { x: -150, y: -80, width: 300, height: 180, rx: 6, fill: "#0a0805" }); el(lb, "rect", { x: -144, y: -88, width: 144, height: 170, fill: "#cfc7ae" }); el(lb, "rect", { x: 0, y: -88, width: 144, height: 170, fill: "#bfb799" }); for (let i = 0; i < 7; i++) { el(lb, "line", { x1: -128, y1: -62 + i * 22, x2: -14, y2: -62 + i * 22, stroke: "#5b5f66", "stroke-width": 1.6, opacity: 0.6 }); el(lb, "line", { x1: 14, y1: -62 + i * 22, x2: 128, y2: -62 + i * 22, stroke: "#5b5f66", "stroke-width": 1.6, opacity: 0.6 }); }
+        el(mid, "circle", { cx: 640, cy: 790, r: 26, fill: "#0a0c0f", stroke: "#8da0ae", "stroke-width": 2 }); el(mid, "path", { d: "M650,775 q40,-80 90,-90", fill: "none", stroke: "#d9d2c1", "stroke-width": 6, "stroke-linecap": "round" });
+        SF.ui = ui; SF.mid = mid;
+      }
+
+      // ---- G: the log page, the entry and a chart (Azores to Portugal, the drift line)
+      const SG = makeScene("log", { s: [1.0, 1.05], x: [0, 0], y: [50, -70] }); const GP = {};
+      if (SG) {
+        desk(SG, 37); const mid = SG.layer(1), PG = card(mid, 36, 250, 648, 1000, -0.8, false, true); GP.PG = PG;
+        el(PG.inner, "rect", { x: 0, y: 0, width: 648, height: 1000, rx: 6, fill: "#d8d2bf" }); el(PG.inner, "line", { x1: 70, y1: 0, x2: 70, y2: 1000, stroke: "#b8474a", "stroke-width": 2, opacity: 0.5 });
+        for (let i = 0; i < 24; i++) el(PG.inner, "line", { x1: 0, y1: 120 + i * 40, x2: 648, y2: 120 + i * 40, stroke: "#8a98a6", "stroke-width": 1.2, opacity: 0.5 });
+        GP.hd = mono(PG.inner, { x: 96, y: 62, fill: INKC, "font-weight": 800, "letter-spacing": 2 }, 34); GP.ent = mono(PG.inner, { x: 96, y: 160, fill: "#14202c", "font-weight": 800, "letter-spacing": 2 }, 72); GP.ent0 = mono(PG.inner, { x: 96, y: 160, fill: "#14202c", "font-weight": 800, "letter-spacing": 2, opacity: 0.22 }, 72); GP.ent0.textContent = "-- --- ----"; GP.pl = mono(PG.inner, { x: 96, y: 224, fill: "#a32b2e", "font-weight": 800 }, 34);
+        const ox = 24, oy = 262, mw = 600, mh = 320, lon0 = -28.5, lat0 = 44.45, kx = 600 / 21, ky = 28.3, P = (lo, la) => [ox + (lo - lon0) * kx, oy + (lat0 - la) * ky];
+        el(defs, "clipPath", { id: "cpLog" }).appendChild(el(null, "rect", { x: ox, y: oy, width: mw, height: mh })); el(PG.inner, "rect", { x: ox, y: oy, width: mw, height: mh, fill: "#a5b8c5", stroke: "#5a666f", "stroke-width": 3 });
+        const mg = el(PG.inner, "g", { "clip-path": "url(#cpLog)" }); grid(mg, ox, oy, mw, mh, 21, 9);
+        landPoly(mg, [[-8.9, 44.5], [-9.2, 42], [-8.9, 41], [-9.3, 39.6], [-9.5, 38.7], [-9.0, 38.4], [-8.9, 37.0], [-8.0, 36.95], [-7.0, 37.2], [-7.0, 44.5]], P, "#364550");
+        [[-25.15, 37.0, 11, 8], [-25.5, 37.8, 38, 11], [-27.15, 38.7, 20, 8], [-28.45, 38.6, 14, 9]].forEach((i) => { const q = P(i[0], i[1]); el(mg, "ellipse", { cx: q[0], cy: q[1], rx: i[2], ry: i[3], fill: "#364550", stroke: "#5a666f", "stroke-width": 1.4 }); });
+        const lg = P(-25.1, 37.0), fd = P(-17.25, 38.33); GP.lg = lg; GP.fd = fd;
+        GP.line = el(mg, "line", { x1: lg[0], y1: lg[1], x2: fd[0], y2: fd[1], stroke: INKC, "stroke-width": 6, "stroke-linecap": "round" });
+        GP.lgPin = pin(PG.inner, lg[0], lg[1]); GP.fdPin = pin(PG.inner, fd[0], fd[1]); GP.pl2 = el(PG.inner, "circle", { cx: lg[0], cy: lg[1], r: 16, fill: "none", stroke: RED, "stroke-width": 3 }); GP.pf = el(PG.inner, "circle", { cx: fd[0], cy: fd[1], r: 16, fill: "none", stroke: RED, "stroke-width": 3 });
+        GP.lgT = TXT(PG.inner, { x: lg[0] + 4, y: lg[1] + 60 }); GP.lgT.textContent = "LAST LOG"; GP.fdT = TXT(PG.inner, { x: fd[0] + 4, y: fd[1] - 30 }); GP.fdT.textContent = "FOUND";
+        const az = TXT(PG.inner, { x: 36, y: 300, "letter-spacing": 3 }); az.textContent = "AZORES"; const pt = TXT(PG.inner, { x: 570, y: 560, "text-anchor": "end", "letter-spacing": 3 }); pt.textContent = "PORTUGAL"; GP.az = az; GP.pt = pt;
+        const nr = el(PG.inner, "g", { transform: "translate(560,330)" }); poly(nr, [[0, -34], [9, 0], [0, 34], [-9, 0]], { fill: INKC }); poly(nr, [[-34, 0], [0, -9], [34, 0], [0, 9]], { fill: "#5a666f" }); const nn = TXT(PG.inner, { x: 560, y: 300, "text-anchor": "middle" }); nn.textContent = "N";
+        GP.dT = TXT(PG.inner, { x: 324, y: 850, "text-anchor": "middle", fill: "#7a3f06", stroke: "#d8d2bf" }, 44); GP.dT2 = TXT(PG.inner, { x: 324, y: 906, "text-anchor": "middle", fill: "#7a3f06", stroke: "#d8d2bf" }, 44);
+        GP.mid = TXT(PG.inner, { x: 0, y: 0, "text-anchor": "middle", fill: "#7a3f06" }); GP.mid.textContent = "400 NMI"; GP.mid.setAttribute("x", f1((lg[0] + fd[0]) / 2)); GP.mid.setAttribute("y", f1((lg[1] + fd[1]) / 2 - 36));
+        GP.scan = el(PG.inner, "rect", { y: oy, width: 4, height: mh, fill: "#fff", opacity: 0.35 });
+        const LOGT = CFG.logt, DST = CFG.dist.split("|"), PLC = CFG.place;
+        sceneUpd(SG, (t) => {
+          if (!place(PG, t, SG.t0 + 0.02, SG.t1 + 0.05)) return;
+          GP.scan.setAttribute("x", f1(ox + ((t * 90) % mw)));
+          GP.hd.textContent = CFG.head.slice(0, typedN(t, EV.mapin + 0.35, 34)); GP.ent.textContent = LOGT.slice(0, typedN(t, EV.logp, 22)); GP.ent0.setAttribute("visibility", t < EV.logp ? "visible" : "hidden"); GP.pl.textContent = PLC.slice(0, typedN(t, EV.logp + 0.7, 34));
+          const lv = t >= EV.logp + 0.5, fv = t >= EV.miles - 0.05; [GP.lgPin, GP.lgT, GP.pl2].forEach((e) => e.setAttribute("visibility", lv ? "visible" : "hidden")); [GP.fdPin, GP.fdT, GP.pf, GP.line, GP.mid].forEach((e) => e.setAttribute("visibility", fv ? "visible" : "hidden"));
+          [[GP.pl2, lv, EV.logp], [GP.pf, fv, EV.miles]].forEach((q) => { const u = ((t - q[2]) % 1.3 + 1.3) % 1.3 / 1.3; q[0].setAttribute("r", f1(16 + 32 * u)); q[0].setAttribute("opacity", f1(0.9 * (1 - u))); });
+          const p = sine((t - EV.miles + 0.05) / 0.9); GP.line.setAttribute("x2", f1(lerp(GP.lg[0], GP.fd[0], p))); GP.line.setAttribute("y2", f1(lerp(GP.lg[1], GP.fd[1], p))); GP.line.setAttribute("stroke-dasharray", "16 10"); GP.line.setAttribute("stroke-dashoffset", f1(-t * 24));
+          const dn = typedN(t, EV.miles + 0.5, 40); GP.dT.textContent = DST[0].slice(0, dn); GP.dT2.textContent = DST[1].slice(0, Math.max(0, dn - DST[0].length));
+        });
+      }
+      const VIG = el(scn, "rect", { x: 0, y: 0, width: 720, height: 1280, fill: "url(#gVig)", display: "none" });
+      // clues: the ship clue lives in the world, the others on their scene's layer
+      CFG.clues.forEach((c) => {
+        const base = { t0: EV[c.at], t1: tEnd(c), label: c.label, lp: c.lp, seed: c.seed, col: c.col };
+        if (!c.scene) { SU.push({ S: { t0: 0, t1: shotOf.A ? shotOf.A.t1 : END }, fn: buildClue(hud, base, (t) => { const q = shipPt(c.a[0], c.a[1], t), p = proj(q[0], q[1], t); return [p[0], p[1], c.a[2] * p[2]]; }) }); return; }
+        const S = SCENES[c.scene]; if (!S) return; const parent = c.layer === "ui" || !S.mid ? S.layers[S.layers.length - 1].g : S.mid;
+        SU.push({ S, fn: buildClue(parent, base, () => [c.a[0], c.a[1], c.a[2]]) });
+      });
+
+      // the closing line, the red stamp and the lightning bolt
+      const FOLD = el(hud, "g", { display: "none", "data-vfrey-style-element": "1" });
+      el(FOLD, "path", { d: "M-20,1320 L-20,1068 L70,1068 Q86,1040 110,1040 L330,1040 Q350,1040 362,1068 L740,1068 L740,1320 Z", fill: "#4a3d29", stroke: "#05080b", "stroke-width": 3 }); el(FOLD, "path", { d: "M-20,1076 L740,1076", stroke: "#c4a878", "stroke-width": 3, opacity: 0.5 });
+      el(FOLD, "rect", { x: 50, y: 1112, width: 620, height: 76, fill: "#d3c9a6", stroke: "#05080b", "stroke-width": 2 }); el(FOLD, "line", { x1: 60, y1: 1128, x2: 660, y2: 1128, stroke: "#b8474a", "stroke-width": 2, opacity: 0.7 }); clipP(FOLD, 90, 1112, 3);
+      const closeT = mono(FOLD, { x: 360, y: 1170, "text-anchor": "middle", fill: INKC, "letter-spacing": 4, "font-weight": 800 }, 34);
+      const CLOSE = CFG.close;
+      const bolt = el(fx, "g", { visibility: "hidden" }), bq = rng(9);
+      { let x = 120, y = -20, d = "", branches = [];
+        const pts = []; for (let i = 0; i < 16; i++) { pts.push([x, y]); x += (bq() - 0.42) * 70; y += 52 + bq() * 24; }
+        d = "M" + pts.map((p) => f1(p[0]) + "," + f1(p[1])).join(" L");
+        el(bolt, "path", { d, fill: "none", stroke: "#a8c2dc", "stroke-width": 22, "stroke-linejoin": "round", opacity: 0.28 });
+        el(bolt, "path", { d, fill: "none", stroke: "#dbe9f5", "stroke-width": 9, "stroke-linejoin": "round", opacity: 0.6 });
+        el(bolt, "path", { d, fill: "none", stroke: "#ffffff", "stroke-width": 4, "stroke-linejoin": "round" });
+        [4, 8, 11].forEach((k) => { const b0 = pts[k]; let bx = b0[0], by = b0[1], bd = "M" + f1(bx) + "," + f1(by); for (let i = 0; i < 4; i++) { bx += 22 + bq() * 34; by += 28 + bq() * 22; bd += " L" + f1(bx) + "," + f1(by); } el(bolt, "path", { d: bd, fill: "none", stroke: "#e8f2fb", "stroke-width": 3, opacity: 0.85 }); }); }
+      const stampC = document.getElementById("stampc"); stampC.width = W; stampC.height = H; const sctx = stampC.getContext("2d");
+      let STAMP = null;
+      const stampReady = (async () => {
+        try { await document.fonts.load('120px "Titan One"'); await document.fonts.load('120px "Baloo 2"'); } catch (e) {}
+        const w = 640, h = 340, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d"), q = rng(1234);
+        c.fillStyle = RED; c.strokeStyle = RED; c.lineWidth = 12; c.strokeRect(10, 10, w - 20, h - 20); c.lineWidth = 4; c.strokeRect(30, 30, w - 60, h - 60);
+        c.textAlign = "center"; c.textBaseline = "alphabetic"; if (!CFG.stamp[1]) { c.font = '100px "Titan One", "Baloo 2", sans-serif'; const mw = c.measureText(CFG.stamp[0]).width, fs = Math.min(112, 100 * 520 / mw); c.font = fs.toFixed(0) + 'px "Titan One", "Baloo 2", sans-serif'; c.fillText(CFG.stamp[0], w / 2, h / 2 + fs * 0.34); } else {
+        c.font = '124px "Titan One", "Baloo 2", sans-serif'; c.fillText(CFG.stamp[0], w / 2, 160);
+        c.font = '80px "Titan One", "Baloo 2", sans-serif'; c.fillText(CFG.stamp[1], w / 2, 258); }
+        // ink starved flecks and scratches
+        c.globalCompositeOperation = "destination-out";
+        for (let i = 0; i < 520; i++) { c.globalAlpha = 0.35 + q() * 0.65; c.beginPath(); c.ellipse(q() * w, q() * h, 0.8 + q() * 3.4, 0.8 + q() * 2.6, q() * 3, 0, TAU); c.fill(); }
+        for (let i = 0; i < 34; i++) { const x = q() * w, y = q() * h; c.globalAlpha = 0.5 + q() * 0.4; c.lineWidth = 1 + q() * 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (q() - 0.5) * 120, y + (q() - 0.5) * 40); c.stroke(); }
+        for (let i = 0; i < 9; i++) { c.globalAlpha = 0.28; c.beginPath(); c.ellipse(q() * w, q() * h, 20 + q() * 50, 6 + q() * 14, q() * 3, 0, TAU); c.fill(); }
+        STAMP = cv;
+      })();
+      if (vfrey.holdRender) vfrey.holdRender("stamp", stampReady);
+      HUD.push((t) => {
+        const bu = t - TF; bolt.setAttribute("visibility", bu >= 0 && bu < 0.34 ? "visible" : "hidden"); bolt.setAttribute("opacity", f1(bu < 0.12 ? 1 : clamp(1 - (bu - 0.12) / 0.22, 0, 1)));
+        sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, W, H);
+        const su = t - EV.stamp; 
+        if (STAMP && su >= 0) {
+          const p = clamp(su / 0.13, 0, 1), sc = lerp(1.7, 1, out4(p)) * 0.96, sh = su < 0.2 ? Math.sin(su * 160) * 4 * (1 - su / 0.2) : 0, a = clamp(su / 0.05, 0, 1);
+          sctx.globalAlpha = a; sctx.translate(W / 2 + sh * K, 640 * K + (sh ? sh * 0.5 : 0) * K); sctx.rotate(-4 * Math.PI / 180); sctx.scale(sc * K * 0.95, sc * K * 0.95); sctx.drawImage(STAMP, -STAMP.width / 2, -STAMP.height / 2);
+        }
+        const fu = SHL && SH1 ? t - (SHL.t0 + 0.2) : -1; FOLD.setAttribute("display", fu >= 0 ? "inline" : "none"); FOLD.setAttribute("transform", "translate(0," + f1((1 - out4(fu / 0.6)) * 220) + ")");
+        const cu = t - (EV.stamp + 0.55); closeT.textContent = cu >= 0 ? CLOSE.slice(0, Math.min(CLOSE.length, typedN(t, EV.stamp + 0.55, 30))) + (cu < 1.4 && Math.floor(t * 4) % 2 === 0 ? "█" : "") : "";
+      });
+
+      vfrey.onFrame((t) => {
+        const fl = flashAt(t);
+        drawSky(t, fl); drawSeaBack(t, fl); drawSeaFront(t, fl, SPRAY); CUR_FL = fl; drawShip(t); drawFg(t, fl); drawRain(t, fl);
+        document.getElementById("flash").style.opacity = (0.8 * Math.pow(fl, 1.5)).toFixed(3);
+        updScenes(t); HUD.forEach((f) => f(t)); SU.forEach((o) => { if (t >= o.S.t0 - 1e-6 && t < o.S.t1 + 0.15) o.fn(t); });
+      });
+    </script>
+  </body>
+</html>

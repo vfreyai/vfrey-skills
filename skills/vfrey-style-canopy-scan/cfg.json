@@ -1,0 +1,517 @@
+{
+ "windows": {
+  "core": {
+   "cx": 0,
+   "cz": 10,
+   "w": 440,
+   "d": 780,
+   "gs": 2.0,
+   "canopyCell": 9.5,
+   "crownPts": 40,
+   "groundM": 0.5,
+   "canopyM": 1.0
+  },
+  "plane": {
+   "cx": -1500,
+   "cz": 0,
+   "w": 380,
+   "d": 640,
+   "gs": 1.7,
+   "canopyCell": 8,
+   "crownPts": 48,
+   "houses": false,
+   "ruin": true,
+   "seed": 3,
+   "groundM": 0.45,
+   "canopyM": 0.9,
+   "ruinZ": -10
+  },
+  "region": {
+   "cx": 3000,
+   "cz": 0,
+   "w": 9800,
+   "d": 16000,
+   "gs": 62,
+   "region": true,
+   "sites": [
+    [
+     -0.28,
+     -0.3,
+     1
+    ],
+    [
+     0.2,
+     -0.12,
+     0
+    ],
+    [
+     -0.1,
+     0.15,
+     1
+    ],
+    [
+     0.3,
+     0.28,
+     0
+    ],
+    [
+     -0.3,
+     0.33,
+     0
+    ],
+    [
+     0.12,
+     -0.38,
+     0
+    ]
+   ],
+   "groundM": 30,
+   "canopyM": 40,
+   "block": [
+    300,
+    5700,
+    -4800,
+    4800
+   ]
+  },
+  "reveal": {
+   "cx": 0,
+   "cz": 0,
+   "w": 330,
+   "d": 360,
+   "gs": 1.0,
+   "canopyCell": 8,
+   "crownPts": 50,
+   "groundM": 0.3,
+   "canopyM": 0.8
+  },
+  "houses": {
+   "cx": 0,
+   "cz": 170,
+   "w": 290,
+   "d": 470,
+   "gs": 1.4,
+   "canopyCell": 9,
+   "crownPts": 42,
+   "groundM": 0.4,
+   "canopyM": 0.9
+  },
+  "causeway": {
+   "cx": 0,
+   "cz": 800,
+   "w": 190,
+   "d": 1400,
+   "gs": 1.1,
+   "canopyCell": 9,
+   "crownPts": 36,
+   "slope": 0.0028,
+   "groundM": 0.42,
+   "canopyM": 0.7,
+   "seed": 5
+  },
+  "fort": {
+   "cx": 900,
+   "cz": 0,
+   "w": 320,
+   "d": 360,
+   "gs": 1.2,
+   "canopyCell": 8.5,
+   "crownPts": 44,
+   "groundM": 0.32,
+   "canopyM": 0.8,
+   "seed": 7,
+   "fort": true
+  },
+  "city": {
+   "cx": 0,
+   "cz": 0,
+   "w": 900,
+   "d": 1000,
+   "gs": 3.3,
+   "groundM": 0.9
+  }
+ },
+ "shots": [
+  {
+   "line": 0,
+   "win": "core",
+   "scan": {
+    "mode": 0,
+    "ang": 140,
+    "dur": 3.5,
+    "u0": 0.2,
+    "band": 9
+   },
+   "sensorAlt": 800,
+   "curtain": 45,
+   "cams": [
+    {
+     "t": 0,
+     "az": 0,
+     "el": 89.4,
+     "dist": 1380,
+     "tx": 0,
+     "ty": 0,
+     "tz": 10,
+     "fov": 28
+    }
+   ]
+  },
+  {
+   "line": 1,
+   "win": "plane",
+   "scan": {
+    "mode": 0,
+    "ang": -90,
+    "dur": 3.8,
+    "band": 4,
+    "range": [
+     -120,
+     120
+    ],
+    "swath": {
+     "x": -1500,
+     "w": 34
+    }
+   },
+   "sensorAlt": 95,
+   "curtain": 52,
+   "plane": {
+    "scale": 2.6
+   },
+   "hud": {
+    "text": "2016",
+    "word": "^2016",
+    "size": 118
+   },
+   "cams": [
+    {
+     "t": 0,
+     "az": 90,
+     "el": 27,
+     "dist": 330,
+     "tx": -1500,
+     "ty": 20,
+     "tz": -5,
+     "fov": 40
+    }
+   ],
+   "labels": [
+    {
+     "text": "Hidden temple",
+     "pos": [
+      -1500,
+      -16,
+      34
+     ],
+     "lag": 0.6,
+     "lead": 150
+    }
+   ]
+  },
+  {
+   "line": 2,
+   "win": "region",
+   "scan": {
+    "mode": 1,
+    "n": 6,
+    "sx0": 300,
+    "sw": 900,
+    "sz0": -4800,
+    "L": 9600,
+    "dur": 2.9,
+    "band": 520
+   },
+   "sensorAlt": 2600,
+   "curtain": 400,
+   "hud": {
+    "text": "2,144",
+    "unit": "km\u00b2",
+    "word": "^2,144",
+    "size": 130,
+    "count": 2144,
+    "dur": 2.7
+   },
+   "cams": [
+    {
+     "t": 0,
+     "az": 0,
+     "el": 60,
+     "dist": 25000,
+     "tx": 3000,
+     "ty": 60,
+     "tz": 300,
+     "fov": 30
+    }
+   ]
+  },
+  {
+   "line": 3,
+   "win": "reveal",
+   "scan": {
+    "mode": 0,
+    "ang": -90,
+    "dur": 3.0,
+    "band": 6
+   },
+   "sensorAlt": 360,
+   "curtain": 55,
+   "cams": [
+    {
+     "t": 0,
+     "az": 0,
+     "el": 34,
+     "dist": 430,
+     "tx": 0,
+     "ty": 12,
+     "tz": -8,
+     "fov": 30
+    },
+    {
+     "t": 2.35,
+     "az": -64,
+     "el": 25,
+     "dist": 205,
+     "tx": 70,
+     "ty": 20,
+     "tz": 0,
+     "fov": 30
+    }
+   ],
+   "labels": [
+    {
+     "text": "Pyramid",
+     "pos": [
+      86,
+      0,
+      52
+     ],
+     "word": "^pyramids",
+     "lead": 120
+    },
+    {
+     "text": "Plaza",
+     "pos": [
+      0,
+      0,
+      4
+     ],
+     "word": "^plazas",
+     "lead": 120
+    },
+    {
+     "text": "Palace",
+     "pos": [
+      0,
+      78,
+      22
+     ],
+     "word": "^palaces",
+     "lead": 120
+    }
+   ]
+  },
+  {
+   "line": 4,
+   "win": "houses",
+   "scan": {
+    "mode": 0,
+    "ang": 90,
+    "dur": 3.1,
+    "band": 6
+   },
+   "sensorAlt": 520,
+   "curtain": 40,
+   "hud": {
+    "text": "61,480",
+    "unit": "structures",
+    "word": "^61,480",
+    "size": 130,
+    "count": 61480,
+    "dur": 2.6
+   },
+   "cams": [
+    {
+     "t": 0,
+     "az": 0,
+     "el": 89.4,
+     "dist": 900,
+     "tx": 0,
+     "ty": 0,
+     "tz": 175,
+     "fov": 28
+    },
+    {
+     "t": 3.55,
+     "az": 18,
+     "el": 30,
+     "dist": 225,
+     "tx": 0,
+     "ty": 8,
+     "tz": 80,
+     "fov": 30
+    }
+   ],
+   "labels": [
+    {
+     "text": "House mounds",
+     "snapHouse": [
+      70,
+      250
+     ],
+     "lead": 130,
+     "word": "^61,480",
+     "lag": 0.9
+    },
+    {
+     "text": "Palace",
+     "pos": [
+      0,
+      80,
+      12
+     ],
+     "lead": 110,
+     "after": 3.7
+    }
+   ]
+  },
+  {
+   "line": 5,
+   "win": "causeway",
+   "scan": {
+    "mode": 0,
+    "ang": 90,
+    "dur": 3.7,
+    "band": 10
+   },
+   "sensorAlt": 500,
+   "curtain": 45,
+   "cams": [
+    {
+     "t": 0,
+     "az": 180,
+     "el": 7,
+     "dist": 560,
+     "tx": 0,
+     "ty": 2,
+     "tz": 640,
+     "fov": 36,
+     "shift": 0.14
+    }
+   ],
+   "labels": [
+    {
+     "text": "10 to 20 m wide",
+     "pos": [
+      7.5,
+      140,
+      2.6
+     ],
+     "word": "^10",
+     "lead": 170
+    },
+    {
+     "text": "22 km",
+     "pos": [
+      0,
+      1350,
+      2.6
+     ],
+     "word": "^22",
+     "lead": 110
+    }
+   ],
+   "fogK": 0.8
+  },
+  {
+   "line": 6,
+   "win": "fort",
+   "scan": {
+    "mode": 0,
+    "ang": 0,
+    "dur": 3.0,
+    "band": 6
+   },
+   "sensorAlt": 330,
+   "curtain": 45,
+   "cams": [
+    {
+     "t": 0,
+     "az": 200,
+     "el": 36,
+     "dist": 330,
+     "tx": 900,
+     "ty": 10,
+     "tz": 0,
+     "fov": 30
+    },
+    {
+     "t": 1.0,
+     "az": -90,
+     "el": 27,
+     "dist": 175,
+     "tx": 806,
+     "ty": 12,
+     "tz": 0,
+     "fov": 34
+    }
+   ],
+   "labels": [
+    {
+     "text": "Rampart",
+     "pos": [
+      805,
+      0,
+      14
+     ],
+     "word": "^ramparts",
+     "lead": 150
+    },
+    {
+     "text": "Ditch",
+     "pos": [
+      790,
+      0,
+      -2
+     ],
+     "word": "^ditches",
+     "lead": 90
+    }
+   ]
+  },
+  {
+   "line": 7,
+   "win": "city",
+   "scan": {
+    "mode": 2,
+    "cx": 0,
+    "cz": 0,
+    "dur": 3.4,
+    "band": 14,
+    "u0": 0.1
+   },
+   "sensorAlt": 900,
+   "curtain": 0,
+   "ping": true,
+   "hud": {
+    "text": "7 to 11 million",
+    "unit": "people",
+    "word": "^7$",
+    "size": 112
+   },
+   "cams": [
+    {
+     "t": 0,
+     "az": -12,
+     "el": 38,
+     "dist": 1250,
+     "tx": 0,
+     "ty": 0,
+     "tz": 60,
+     "fov": 30
+    }
+   ],
+   "fogK": 0.85
+  }
+ ]
+}

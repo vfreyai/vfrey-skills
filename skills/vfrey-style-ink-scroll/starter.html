@@ -1,0 +1,1074 @@
+<!doctype html>
+<!-- vfrey style rules: change the hero picture on every script line and finish before the line ends (no hold past 3 s); the only numeral on a frame is the one that line says (no count-up through other values); frame 0 already shows a whole word and a picture of the first noun (nothing still entering). -->
+<!-- vfrey-demo (vfrey-style-ink-scroll): the example film's own words and numbers. Replace every one with words and figures from your script, or remove it, before you render: vfrey rejects a video that still shows one and lists them all.
+     ["66px InkBrush", "100px InkBrush", "Tao Te Ching", "172px InkBrush", "A journey of", "Laozi, Tao Te Ching, ch. 64"] -->
+<html lang="en"><head><meta charset="UTF-8" />
+<link rel="stylesheet" href="vfrey/fonts/fonts.css" />
+<script src="vfrey/gsap.min.js"></script><script src="vfrey/vfrey.js"></script>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #EFE9DA; }
+  #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #EFE9DA; font-family: "Playfair Display", Georgia, serif; color: #1a1a1a; }
+  #gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #captions { position: absolute; left: var(--vf-safe-left); right: var(--vf-safe-right); top: var(--vf-caption-at); height: var(--vf-caption-h); }
+  #captions .vf-w { font-style: italic; font-weight: 500; color: #5c574d; padding: 0 6px; }
+  #captions .vf-w.on { color: #151515; }
+</style></head>
+<body>
+<div id="root" data-composition-id="main" data-start="0">
+  <canvas id="gl"></canvas>
+  <div id="captions"></div>
+</div>
+<script>
+// Ma Shan Zheng (SIL OFL 1.1, Copyright 2018 The Ma Shan Zheng Project Authors), subset to the characters this film paints.
+window.BRUSH_B64 = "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";
+
+</script><script>
+// Seeded helpers shared by the ink baker and the frame driver. Nothing here reads a clock or Math.random.
+(function (G) {
+  const TAU = Math.PI * 2;
+  function rng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  function hash1(i, seed) { let h = (Math.imul(i | 0, 374761393) + Math.imul(seed | 0, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+  function vnoise(x, seed) { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return lerp(hash1(i, seed), hash1(i + 1, seed), u); }
+  function fbm1(x, seed, oct = 3) { let a = 0.5, s = 0, f = 1; for (let o = 0; o < oct; o++) { s += a * vnoise(x * f, seed + o * 17); a *= 0.5; f *= 2.03; } return s / (1 - Math.pow(0.5, oct)); }
+  // 2D value noise, plain and periodic (lattice wraps every px, py cells, so a texture tiles)
+  function h2(ix, iy, s) { let h = (Math.imul(ix | 0, 374761393) + Math.imul(iy | 0, 668265263) + Math.imul(s | 0, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+  function vn2(x, y, s) { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return lerp(lerp(h2(ix, iy, s), h2(ix + 1, iy, s), u), lerp(h2(ix, iy + 1, s), h2(ix + 1, iy + 1, s), u), v); }
+  function pn2(x, y, px, py, s) { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); const m = (a, p) => ((a % p) + p) % p; return lerp(lerp(h2(m(ix, px), m(iy, py), s), h2(m(ix + 1, px), m(iy, py), s), u), lerp(h2(m(ix, px), m(iy + 1, py), s), h2(m(ix + 1, px), m(iy + 1, py), s), u), v); }
+  function fbm2(x, y, s, oct = 4) { let a = 0.5, t = 0, f = 1; for (let o = 0; o < oct; o++) { t += a * vn2(x * f, y * f, s + o * 31); a *= 0.5; f *= 2.02; } return t / (1 - Math.pow(0.5, oct)); }
+  // Catmull-Rom spline through pts; dense polyline
+  function spline(pts, closed, per = 10) {
+    const n = pts.length, out = [];
+    const P = (i) => closed ? pts[((i % n) + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
+    const segs = closed ? n : n - 1;
+    for (let i = 0; i < segs; i++) {
+      const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+      for (let k = 0; k < per; k++) {
+        const t = k / per, t2 = t * t, t3 = t2 * t;
+        out.push([0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+                  0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]);
+      }
+    }
+    if (!closed) out.push(pts[n - 1].slice());
+    return out;
+  }
+  // resample a polyline to even spacing ds; returns {x:[],y:[],s:[],L}
+  function resample(poly, ds) {
+    const cum = [0]; for (let i = 1; i < poly.length; i++) cum.push(cum[i - 1] + Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]));
+    const L = cum[cum.length - 1], n = Math.max(2, Math.round(L / ds) + 1), x = [], y = [], s = [];
+    let j = 0;
+    for (let k = 0; k < n; k++) {
+      const d = L * k / (n - 1);
+      while (j < poly.length - 2 && cum[j + 1] < d) j++;
+      const seg = cum[j + 1] - cum[j] || 1, f = clamp((d - cum[j]) / seg);
+      x.push(lerp(poly[j][0], poly[j + 1][0], f)); y.push(lerp(poly[j][1], poly[j + 1][1], f)); s.push(k / (n - 1));
+    }
+    return { x, y, s, L, n };
+  }
+  const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  G.CW = { TAU, rng, clamp, lerp, sm, hash1, vnoise, fbm1, h2, vn2, pn2, fbm2, spline, resample, ease };
+})(window);
+
+</script><script>
+// Ink baker: dry-brush strokes (bristles, pressure, ink skip), ink-wash fills with wet edges, rice paper.
+// Everything is drawn once into offscreen canvases; the GL pass reveals it as a function of time.
+(function (G) {
+  const { rng, clamp, lerp, sm, vnoise, vn2, pn2, fbm2, spline, resample } = G.CW;
+  const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
+
+  // ---------------------------------------------------------------- Layer
+  // One paintable object: core ink, halo (bleed), and the time each pixel is reached by the brush.
+  function Layer(name, x0, y0, w, h, o) {
+    this.name = name; this.x0 = Math.floor(x0); this.y0 = Math.floor(y0); this.w = Math.ceil(w); this.h = Math.ceil(h);
+    this.core = mk(this.w, this.h).getContext("2d"); this.halo = mk(this.w, this.h).getContext("2d");
+    this.tm = mk(this.w, this.h).getContext("2d"); this.htm = mk(this.w, this.h).getContext("2d");
+    for (const c of [this.tm, this.htm]) { c.fillStyle = "rgb(255,255,255)"; c.fillRect(0, 0, this.w, this.h); c.globalCompositeOperation = "darken"; }
+    for (const c of [this.core, this.halo, this.tm, this.htm]) c.translate(-this.x0, -this.y0);
+    this.o = Object.assign({ kind: "ink", color: [0.085, 0.085, 0.085], span: 1, t0: 0, lead: 0.05, lag: 0.3, haloLead: 0.7, wet: 0.3, dry: 0, shot: 0, par: 1, alpha: 1, scale: 1 }, o || {});
+    this.span = this.o.span; this.tex = null; this.timeSet = false;
+  }
+  const byte = (t, span) => Math.max(0, Math.min(255, Math.round(255 * t / span)));
+
+  // a brush stroke along control points. o: w, head, start, tail, tip, dry, a, ta, tb (seconds in layer time), seed, halo, pool, wob, bristles
+  Layer.prototype.stroke = function (pts, o) {
+    o = Object.assign({ w: 20, head: 0.08, start: 0.5, tail: 0.45, tip: 0.05, dry: 0.45, a: 1, ta: 0, tb: 1, seed: 1, halo: 0.6, pool: 0.5, wob: 0.12, bristles: 0, ds: 2.0, straight: false, haloW: 1.4 }, o);
+    const R = rng(o.seed * 7919 + 17);
+    const dense = o.straight ? pts : spline(pts, false, 10);
+    const q = resample(dense, o.ds), N = q.n, L = q.L;
+    if (N < 3) return;
+    const nx = [], ny = [];
+    for (let i = 0; i < N; i++) { const a = Math.max(0, i - 2), b = Math.min(N - 1, i + 2); let dx = q.x[b] - q.x[a], dy = q.y[b] - q.y[a]; const m = Math.hypot(dx, dy) || 1; nx.push(-dy / m); ny.push(dx / m); }
+    const Wd = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const s = q.s[i];
+      const a = o.head > 0 ? o.start + (1 - o.start) * Math.pow(sm(0, o.head, s), 0.75) : 1;
+      const b = 1 - (1 - o.tip) * Math.pow(sm(o.tail, 1, s), 1.25);
+      const m = 1 + o.wob * (vnoise(s * L / 70, o.seed + 5) - 0.5) * 2;
+      Wd[i] = Math.max(0.6, o.w * a * b * m);
+    }
+    const ctx = this.core, hx = this.halo;
+    ctx.save(); ctx.fillStyle = "#000"; ctx.strokeStyle = "#000"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    // wet underbody (disappears as the brush dries)
+    for (let i = 0; i < N - 1; i++) {
+      const s = q.s[i], wv = 1 - o.dry * sm(0.04, 0.6, s);
+      if (wv < 0.18) continue;
+      const w0 = Wd[i] * 0.62 * 0.5, w1 = Wd[i + 1] * 0.62 * 0.5;
+      ctx.globalAlpha = o.a * Math.min(0.96, 0.35 + wv * 0.65);
+      ctx.beginPath();
+      ctx.moveTo(q.x[i] + nx[i] * w0, q.y[i] + ny[i] * w0); ctx.lineTo(q.x[i + 1] + nx[i + 1] * w1, q.y[i + 1] + ny[i + 1] * w1);
+      ctx.lineTo(q.x[i + 1] - nx[i + 1] * w1, q.y[i + 1] - ny[i + 1] * w1); ctx.lineTo(q.x[i] - nx[i] * w0, q.y[i] - ny[i] * w0);
+      ctx.closePath(); ctx.fill();
+    }
+    // bristles
+    const K = o.bristles || Math.max(4, Math.min(70, Math.round(o.w / 1.5)));
+    for (let k = 0; k < K; k++) {
+      const u = ((k + 0.5) / K) * 2 - 1 + (R() - 0.5) * 0.9 / K;
+      const bw0 = Math.max(0.7, 2.0 * o.w / K) * (0.75 + 0.5 * R());
+      const freq = 0.006 + 0.016 * R(), sd = o.seed * 131 + k * 7;
+      const edge = Math.abs(u);
+      let on = false, runStart = 0;
+      const flush = (i1) => {
+        if (!on) return; on = false;
+        const mid = (runStart + i1) >> 1, wScale = Math.pow(Wd[mid] / o.w, 0.55);
+        ctx.globalAlpha = o.a * (0.72 + 0.28 * R()) * (1 - 0.3 * o.dry * q.s[mid]);
+        ctx.lineWidth = Math.max(0.7, bw0 * wScale);
+        ctx.beginPath();
+        for (let i = runStart; i <= i1; i++) {
+          const lat = u * 0.5 * Wd[i] * (1 + 0.07 * (vnoise(i * 0.06, sd + 3) - 0.5) * 2);
+          const px = q.x[i] + nx[i] * lat, py = q.y[i] + ny[i] * lat;
+          if (i === runStart) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      };
+      for (let i = 0; i < N; i++) {
+        const s = q.s[i];
+        const supply = 1 - o.dry * Math.pow(sm(0.12, 1, s), 1.2) - o.dry * 0.32 * edge * sm(0.25, 1, s);
+        const n = vnoise(i * o.ds * freq, sd);
+        const want = s < 0.1 || n < supply * 1.08;
+        if (want && !on) { on = true; runStart = i; }
+        else if (!want && on) flush(i - 1);
+        else if (on && i - runStart >= 70) { flush(i); on = true; runStart = i; }
+      }
+      flush(N - 1);
+    }
+    // ink pool where the brush lands
+    if (o.pool > 0) {
+      const r = Wd[2] * 0.7 + 1.5, g = ctx.createRadialGradient(q.x[1], q.y[1], 0, q.x[1], q.y[1], r);
+      g.addColorStop(0, `rgba(0,0,0,${0.55 * o.pool * o.a})`); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x[1], q.y[1], r, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+    // halo: the ink bleeds into the paper around the wet part of the stroke
+    if (o.halo > 0) {
+      let iw = N - 1; while (iw > 2 && (1 - o.dry * sm(0.04, 0.6, q.s[iw])) < 0.4) iw--;
+      for (const [wm, al, bl] of [[o.haloW, 0.34, 4.5], [o.haloW * 1.9, 0.14, 13]]) {
+        hx.save(); hx.filter = `blur(${bl}px)`; hx.globalAlpha = o.halo * al * o.a; hx.fillStyle = "#000";
+        hx.beginPath();
+        for (let i = 0; i <= iw; i++) { const w2 = Wd[i] * wm * 0.5 + 3; const px = q.x[i] + nx[i] * w2, py = q.y[i] + ny[i] * w2; if (i === 0) hx.moveTo(px, py); else hx.lineTo(px, py); }
+        for (let i = iw; i >= 0; i--) { const w2 = Wd[i] * wm * 0.5 + 3; hx.lineTo(q.x[i] - nx[i] * w2, q.y[i] - ny[i] * w2); }
+        hx.closePath(); hx.fill(); hx.restore();
+      }
+    }
+    // arrival times
+    const tm = this.tm, ht = this.htm;
+    for (let i = 0; i < N; i += 2) {
+      const s = q.s[i], tt = o.ta + (o.tb - o.ta) * (0.65 * s + 0.35 * sm(0, 1, s));
+      const b = byte(tt, this.span);
+      tm.fillStyle = `rgb(${b},0,0)`; tm.beginPath(); tm.arc(q.x[i], q.y[i], Wd[i] * 0.66 + 3, 0, 6.2832); tm.fill();
+      ht.fillStyle = `rgb(${b},0,0)`; ht.beginPath(); ht.arc(q.x[i], q.y[i], Wd[i] * o.haloW * 1.25 + 16, 0, 6.2832); ht.fill();
+    }
+  };
+
+  // a closed shape of ink wash. o: a, blur, edge (wet-edge strength), edgeW, grad [[y,alphaScale]...] (vertical alpha ramp in world y)
+  Layer.prototype.wash = function (poly, o) {
+    o = Object.assign({ a: 0.3, blur: 6, edge: 0.55, edgeW: 2.2, grad: null, fade: null }, o);
+    const c = this.core; c.save();
+    c.beginPath(); poly.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath();
+    c.filter = `blur(${o.blur}px)`;
+    if (o.grad) { const g = c.createLinearGradient(0, o.grad[0][0], 0, o.grad[o.grad.length - 1][0]); const g0 = o.grad[0][0], g1 = o.grad[o.grad.length - 1][0]; o.grad.slice().sort((p, q) => p[0] - q[0]).forEach((s) => g.addColorStop(clamp((s[0] - g0) / (g1 - g0)), `rgba(0,0,0,${o.a * s[1]})`)); c.fillStyle = g; }
+    else c.fillStyle = `rgba(0,0,0,${o.a})`;
+    c.fill();
+    if (o.edge > 0) { c.filter = `blur(${Math.max(0.8, o.blur * 0.35)}px)`; c.strokeStyle = `rgba(0,0,0,${o.a * o.edge})`; c.lineWidth = o.edgeW; c.lineJoin = "round"; c.stroke(); }
+    c.restore();
+    const bt = byte(o.t || 0, this.span);
+    for (const tc of [this.tm, this.htm]) { tc.save(); tc.fillStyle = tc.strokeStyle = `rgb(${bt},0,0)`; tc.lineWidth = o.blur * 3 + 4; tc.lineJoin = "round"; tc.beginPath(); poly.forEach((p, i) => (i ? tc.lineTo(p[0], p[1]) : tc.moveTo(p[0], p[1]))); tc.closePath(); tc.fill(); tc.stroke(); tc.restore(); }
+  };
+  // draw anything into the core canvas with the given alpha (shapes, text); fn(ctx)
+  Layer.prototype.draw = function (fn) { this.core.save(); this.core.fillStyle = "#000"; this.core.strokeStyle = "#000"; fn(this.core); this.core.restore(); };
+  Layer.prototype.drawHalo = function (fn) { this.halo.save(); this.halo.fillStyle = "#000"; this.halo.strokeStyle = "#000"; fn(this.halo); this.halo.restore(); };
+  // the arrival time as a function of the world point: replaces the stroke times
+  Layer.prototype.timeFn = function (fn, fnH) {
+    const w = this.w, h = this.h;
+    for (const [c, f] of [[this.tm, fn], [this.htm, fnH || fn]]) {
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over";
+      const im = c.createImageData(w, h), d = im.data;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; d[i] = byte(f(x + this.x0, y + this.y0), this.span); d[i + 3] = 255; }
+      c.putImageData(im, 0, 0); c.restore();
+    }
+  };
+  // pack the four canvases into one RGBA texture: R core, G time, B halo, A halo time
+  Layer.prototype.pack = function (gl) {
+    const w = this.w, h = this.h;
+    const get = (c) => c.getImageData(0, 0, w, h).data;
+    const c = get(this.core), t = get(this.tm), hh = get(this.halo), ht = get(this.htm);
+    const out = new Uint8Array(w * h * 4);
+    for (let i = 0; i < w * h; i++) { out[4 * i] = c[4 * i + 3]; out[4 * i + 1] = t[4 * i]; out[4 * i + 2] = hh[4 * i + 3]; out[4 * i + 3] = ht[4 * i]; }
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, out);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.tex = tex;
+    for (const cc of [this.core, this.halo, this.tm, this.htm]) { cc.canvas.width = 1; cc.canvas.height = 1; }
+  };
+
+  // ---------------------------------------------------------------- paper
+  // seamless rice paper: cream, mottling, long fibres, tooth. Returns {canvas, tooth (Uint8Array), W, H}
+  function paper(W, H) {
+    const cv = mk(W, H), ctx = cv.getContext("2d"), im = ctx.createImageData(W, H), d = im.data, tooth = new Uint8Array(W * H);
+    const kx = W / 1080, ky = H / 1920;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      const m1 = pn2(x / W * 5, y / H * 9, 5, 9, 11) - 0.5, m2 = pn2(x / W * 18, y / H * 32, 18, 32, 23) - 0.5, g = pn2(x / 1.7, y / 1.7, Math.round(W / 1.7), Math.round(H / 1.7), 31) - 0.5, g2 = pn2(x / 4.5, y / 4.5, Math.round(W / 4.5), Math.round(H / 4.5), 37) - 0.5;
+      const lum = m1 * 11 + m2 * 6 + g * 7 + g2 * 3;
+      d[4 * i] = 239 + lum + m1 * 4; d[4 * i + 1] = 233 + lum + m1 * 2; d[4 * i + 2] = 218 + lum * 1.1 - m1 * 3; d[4 * i + 3] = 255;
+      tooth[i] = Math.max(0, Math.min(255, 128 + (g * 150 + g2 * 120 + m2 * 40)));
+    }
+    ctx.putImageData(im, 0, 0);
+    const R = rng(4242);
+    // long fibres (light and dark), wrapped so the tile stays seamless
+    const fibre = (cx, cy) => {
+      const ang = R() * Math.PI, len = 10 + R() * 34, cur = (R() - 0.5) * 0.9, dark = R() < 0.55;
+      ctx.strokeStyle = dark ? `rgba(120,104,78,${0.05 + R() * 0.08})` : `rgba(255,252,244,${0.18 + R() * 0.25})`;
+      ctx.lineWidth = 0.5 + R() * 0.9;
+      for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) {
+        const x0 = cx + ox, y0 = cy + oy; if (x0 < -50 || x0 > W + 50 || y0 < -50 || y0 > H + 50) continue;
+        ctx.beginPath(); ctx.moveTo(x0 - Math.cos(ang) * len / 2, y0 - Math.sin(ang) * len / 2);
+        ctx.quadraticCurveTo(x0 + Math.cos(ang + 1.57) * len * cur, y0 + Math.sin(ang + 1.57) * len * cur, x0 + Math.cos(ang) * len / 2, y0 + Math.sin(ang) * len / 2); ctx.stroke();
+      }
+    };
+    for (let k = 0; k < 4200 * kx * ky; k++) fibre(R() * W, R() * H);
+    for (let k = 0; k < 150; k++) { ctx.fillStyle = `rgba(95,82,58,${0.12 + R() * 0.2})`; ctx.beginPath(); ctx.arc(R() * W, R() * H, 0.5 + R() * 1.1, 0, 6.2832); ctx.fill(); }
+    return { canvas: cv, tooth, W, H };
+  }
+
+  G.Ink = { Layer, paper, mk };
+})(window);
+
+</script><script>
+// WebGL2 compositor: rice paper, then ink layers multiplied on top (ink bleeds in as a function of time), mist as normal alpha.
+(function (G) {
+  const VS = `#version 300 es
+in vec2 aPos;
+uniform vec4 uRect; uniform vec2 uRes, uCam, uOff, uCenter; uniform float uZoom, uPar, uScale;
+out vec2 vUV; out vec2 vScr;
+void main(){
+  vec2 w = uRect.xy + aPos * uRect.zw;
+  w = uCenter + (w - uCenter) * uScale + uOff;
+  vec2 ec = vec2(540.0, 960.0) + (uCam - vec2(540.0, 960.0)) * uPar;
+  vec2 s = (w - ec) * uZoom + uRes * 0.5;
+  gl_Position = vec4(s.x / uRes.x * 2.0 - 1.0, 1.0 - s.y / uRes.y * 2.0, 0.0, 1.0);
+  vUV = aPos; vScr = s;
+}`;
+  const FS = `#version 300 es
+precision highp float;
+uniform sampler2D uTex, uTooth;
+uniform float uT, uT0, uDur, uLead, uLag, uHaloLead, uWet, uDry, uMode, uBlend, uAlpha, uTexW, uRepeatX;
+uniform vec3 uColor; uniform vec2 uToothOff, uRect2;
+in vec2 vUV; in vec2 vScr; out vec4 o;
+void main(){
+  vec2 uv = vUV;
+  if (uRepeatX > 0.5) uv.x = fract(uv.x);
+  vec4 tx = texture(uTex, uv);
+  float d = 0.0;
+  if (uMode < 0.5) {
+    float since = uT - (uT0 + tx.g * uDur);
+    float rc = smoothstep(0.0, uLead, since);
+    float wet = 1.0 + uWet * exp(-max(since, 0.0) / 1.4);
+    d = tx.r * rc * wet;
+    float rh = smoothstep(0.0, uHaloLead, uT - (uT0 + tx.a * uDur + uLag));
+    d = 1.0 - (1.0 - min(d, 1.0)) * (1.0 - tx.b * rh);
+    float tooth = texture(uTooth, (vScr + uToothOff) / vec2(1080.0, 1920.0)).r;
+    float dry = uDry * smoothstep(0.3, 1.0, tx.g);
+    d *= mix(1.0, smoothstep(0.30, 0.62, tooth + 0.3 * (1.0 - dry)), dry);
+  } else if (uMode < 1.5) { d = tx.a; }
+  else { d = tx.a; }
+  d = clamp(d * uAlpha, 0.0, 1.0);
+  if (uBlend < 0.5) o = vec4(mix(vec3(1.0), uColor, d), 1.0); else o = vec4(uColor, d);
+}`;
+  const PVS = `#version 300 es
+in vec2 aPos; out vec2 vS;
+uniform vec2 uRes;
+void main(){ vS = aPos * uRes; gl_Position = vec4(aPos.x * 2.0 - 1.0, 1.0 - aPos.y * 2.0, 0.0, 1.0); }`;
+  const PFS = `#version 300 es
+precision highp float;
+uniform sampler2D uPaper; uniform vec2 uRes, uPOff;
+in vec2 vS; out vec4 o;
+void main(){
+  vec3 c = texture(uPaper, (vS + uPOff) / vec2(1080.0, 1920.0)).rgb;
+  vec2 q = vS / uRes - 0.5;
+  float v = 1.0 - 0.10 * dot(q, q) * 2.2;
+  o = vec4(c * v, 1.0);
+}`;
+
+  function init(canvas, W, H) {
+    const gl = canvas.getContext("webgl2", { preserveDrawingBuffer: true, antialias: false, alpha: false, powerPreference: "high-performance" });
+    if (!gl) throw new Error("webgl2 is needed");
+    const mkS = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const prog = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, mkS(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mkS(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, "aPos"); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const P = prog(VS, FS), PP = prog(PVS, PFS);
+    const loc = {}; const U = (p, n) => { const k = (p === P ? "i" : "p") + n; if (!(k in loc)) loc[k] = gl.getUniformLocation(p, n); return loc[k]; };
+    canvas.width = W; canvas.height = H;
+    gl.viewport(0, 0, W, H);
+    const tex2d = (w, h, fmt, ifmt, type, data, rep) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, data); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, rep ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, rep ? gl.REPEAT : gl.CLAMP_TO_EDGE); return t; };
+
+    let paperTex = null, toothTex = null, ovTex = null;
+    const api = {
+      gl,
+      setPaper(pp) {
+        paperTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, paperTex);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pp.canvas);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        toothTex = tex2d(pp.W, pp.H, gl.RED, gl.R8, gl.UNSIGNED_BYTE, pp.tooth, true);
+      },
+      // a texture from a canvas with straight alpha (mist, seal, overlay)
+      fromCanvas(cv, rep) {
+        const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, rep ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
+      },
+      updateCanvas(tex, cv) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); },
+      begin(pOff) {
+        gl.disable(gl.BLEND); gl.useProgram(PP); gl.uniform2f(U(PP, "uRes"), W, H); gl.uniform2f(U(PP, "uPOff"), pOff[0], pOff[1]);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, paperTex); gl.uniform1i(U(PP, "uPaper"), 0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.enable(gl.BLEND);
+      },
+      // draw a layer. cam = {x,y,zoom}; u: per-draw overrides (t, off, scale, alpha)
+      draw(L, cam, t, u) {
+        u = u || {}; const o = L.o;
+        gl.useProgram(P);
+        gl.uniform2f(U(P, "uRes"), W, H); gl.uniform2f(U(P, "uCam"), cam.x, cam.y); gl.uniform1f(U(P, "uZoom"), cam.zoom);
+        gl.uniform1f(U(P, "uPar"), o.par);
+        const w = u.w || L.w, h = u.h || L.h;
+        gl.uniform4f(U(P, "uRect"), L.x0, L.y0, w, h);
+        gl.uniform2f(U(P, "uOff"), u.offX || 0, u.offY || 0);
+        gl.uniform2f(U(P, "uCenter"), L.x0 + w / 2 + (u.cx || 0), L.y0 + h / 2 + (u.cy || 0));
+        gl.uniform1f(U(P, "uScale"), u.scale || 1);
+        gl.uniform1f(U(P, "uT"), t); gl.uniform1f(U(P, "uT0"), o.t0); gl.uniform1f(U(P, "uDur"), L.span);
+        gl.uniform1f(U(P, "uLead"), o.lead); gl.uniform1f(U(P, "uLag"), o.lag); gl.uniform1f(U(P, "uHaloLead"), o.haloLead);
+        gl.uniform1f(U(P, "uWet"), o.wet); gl.uniform1f(U(P, "uDry"), o.dry);
+        const mode = o.kind === "ink" ? 0 : o.kind === "mist" ? 1 : 2;
+        gl.uniform1f(U(P, "uMode"), mode); gl.uniform1f(U(P, "uAlpha"), u.alpha === undefined ? o.alpha : u.alpha);
+        gl.uniform1f(U(P, "uRepeatX"), o.kind === "mist" ? 1 : 0);
+        const blendAlpha = o.kind === "mist";
+        gl.uniform1f(U(P, "uBlend"), blendAlpha ? 1 : 0);
+        if (blendAlpha) gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); else gl.blendFunc(gl.DST_COLOR, gl.ZERO);
+        gl.uniform3f(U(P, "uColor"), o.color[0], o.color[1], o.color[2]);
+        gl.uniform2f(U(P, "uToothOff"), (cam.x - 540) * o.par, (cam.y - 960) * o.par);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, L.tex); gl.uniform1i(U(P, "uTex"), 0);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, toothTex); gl.uniform1i(U(P, "uTooth"), 1);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      },
+    };
+    return api;
+  }
+  G.InkGL = { init };
+})(window);
+
+</script><script>
+// Ink-wash art: ridge lines, mountains with texture strokes, pine, rock, reeds, mist, and the dynamic figures (traveller, birds).
+(function (G) {
+  const { rng, clamp, lerp, sm, vnoise, fbm1, fbm2, vn2, spline, ease } = G.CW;
+  const { Layer, mk } = G.Ink;
+  const INK = [0.085, 0.085, 0.09], WASH = [0.30, 0.29, 0.27], PALE = [0.42, 0.41, 0.38];
+
+  // ---- ridge: height profile from peaks [[cx, h, w]...] plus ragged noise. returns [[x,y]...] along x0..x1 (y is the top edge)
+  function ridge(x0, x1, base, peaks, o) {
+    o = Object.assign({ rough: 14, seed: 3, step: 6, pw: 1.35 }, o);
+    const pts = [];
+    for (let x = x0; x <= x1; x += o.step) {
+      let h = 0;
+      for (const [cx, ph, w] of peaks) { const d = Math.abs(x - cx) / w; if (d < 1) h = Math.max(h, ph * Math.pow(1 - d, o.pw)); }
+      const n = (fbm1(x / 55, o.seed, 4) - 0.5) * 2 * o.rough * (0.35 + 0.65 * Math.min(1, h / 120));
+      pts.push([x, base - h + n]);
+    }
+    return pts;
+  }
+  const underPoly = (r, y) => r.concat([[r[r.length - 1][0], y], [r[0][0], y]]);
+
+  // ---- a distant wash range (soft, pale, fades into the mist below)
+  function farRange(name, shot, y0, y1, ridgePts, a, blur, t0, dur, order, par) {
+    const minY = Math.min(...ridgePts.map((p) => p[1])) - 30, fx0 = Math.min(...ridgePts.map((p) => p[0])), fx1 = Math.max(...ridgePts.map((p) => p[0]));
+    const L = new Layer(name, fx0, minY, fx1 - fx0, y1 - minY, { shot, span: dur, t0, lead: dur * 0.5, lag: 0.2, haloLead: 1, color: WASH, order, par: par || 1 });
+    L.wash(underPoly(ridgePts, y1), { a, blur, edge: 0.5, edgeW: 2.5, grad: [[minY, 1], [y0, 0.85], [y1, 0]] });
+    const x0 = 0; L.timeFn((x, y) => dur * clamp((x - fx0) / (fx1 - fx0) * 0.8 + (fbm2(x / 90, y / 90, 9, 3) - 0.5) * 0.35 + 0.1, 0, 1));
+    return L;
+  }
+
+  // ---- mist: a soft drifting band, periodic in x. kind "mist" (normal alpha, cream-white)
+  function mistBand(name, shot, y, h, a, seed, order, speed, par) {
+    const TW = 1400, cv = mk(TW, h), c = cv.getContext("2d"), im = c.createImageData(TW, h), d = im.data;
+    for (let j = 0; j < h; j++) for (let i = 0; i < TW; i++) {
+      const fy = Math.sin(Math.PI * (j + 0.5) / h), n = G.CW.pn2(i / TW * 4, j / 70, 4, 999, seed) * 0.6 + G.CW.pn2(i / TW * 9, j / 38, 9, 999, seed + 5) * 0.4;
+      const v = Math.pow(fy, 1.4) * clamp((n - 0.28) * 1.9, 0, 1);
+      const k = (j * TW + i) * 4; d[k] = 247; d[k + 1] = 244; d[k + 2] = 236; d[k + 3] = Math.round(255 * clamp(v * a, 0, 1));
+    }
+    c.putImageData(im, 0, 0);
+    const L = new Layer(name, 0, y, TW, h, { kind: "mist", color: [0.969, 0.957, 0.925], shot, order, alpha: 1, par: par || 1 });
+    L.mistCanvas = cv; L.speed = speed || 6; L.TW = TW;
+    return L;
+  }
+
+  // ---- big mountain (Fan Kuan style: a monumental massif): body wash, shade washes, ridge brush strokes, raindrop texture strokes, moss dots.
+  // cfg: outline (control points, left to right along the top edge), base, t0, order, seed, span, shades [[ctrl pts of a polygon]...], ridgeStrokes [{pts,o}], clusters [{x,y,rx,ry,n,w,len,a,tilt}], dots
+  function pip(poly, x, y) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+  function massif(name, shot, cfg) {
+    const R = rng(cfg.seed || 5), { base, t0, order } = cfg, span = cfg.span || 4.4;
+    // ragged outline from the control points
+    const ctrl = spline(cfg.outline, false, 8);
+    const top = ctrl.map((p, i) => [p[0], p[1] + (fbm1(i / 7, cfg.seed || 5, 4) - 0.5) * (cfg.rough || 26)]);
+    const poly = top.concat([[top[top.length - 1][0], base], [top[0][0], base]]);
+    const minY = Math.min(...top.map((p) => p[1])) - 40, x0 = Math.min(...top.map((p) => p[0])) - 40, x1 = Math.max(...top.map((p) => p[0])) + 40;
+    const bw = x1 - x0, bh = base - minY + 20;
+    const mk2 = (sfx, ord, o) => new Layer(name + sfx, x0, minY, bw, bh, Object.assign({ shot, span, t0, order: ord }, o));
+    const out = [];
+    // body wash: a broad wet brush laid left to right, bleeding down; pale toward the base
+    const body = mk2("-body", order, { lead: span * 0.34, lag: 0.2, haloLead: 1, color: WASH });
+    body.wash(poly, { a: cfg.wash || 0.36, blur: 8, edge: 0.55, edgeW: 3, grad: [[minY, 1], [minY + (base - minY) * 0.55, 0.8], [base, 0.12]] });
+    body.timeFn((x, y) => span * 0.8 * clamp((x - x0) / bw * 0.62 + (y - minY) / bh * 0.18 + (fbm2(x / 110, y / 110, 17, 3) - 0.5) * 0.45 + 0.12, 0, 1));
+    out.push(body);
+    // shade washes: darker planes on the far side of each rock face
+    (cfg.shades || []).forEach((sh, i) => {
+      const L = mk2("-shade" + i, order + 0.05 + i * 0.01, { lead: span * 0.3, lag: 0.2, haloLead: 1, color: WASH });
+      const sp = spline(sh.pts, true, 8).map((p, k) => [p[0], p[1] + (vnoise(k / 4, 70 + i) - 0.5) * 16]);
+      L.wash(sp, { a: sh.a || 0.3, blur: sh.blur || 11, edge: 0.7, edgeW: 3, grad: sh.grad || null });
+      const tt = sh.t || 1.2; L.timeFn((x, y) => tt + (span - tt - 0.4) * clamp((y - minY) / bh * 0.5 + (x - x0) / bw * 0.2 + (fbm2(x / 90, y / 90, 33 + i, 3) - 0.5) * 0.5, 0, 1));
+      out.push(L);
+    });
+    // brush layer: ridge strokes, raindrop strokes, moss dots
+    const br = mk2("-brush", order + 0.4, { lead: 0.05, lag: 0.35, haloLead: 0.9, dry: cfg.dryAmt === undefined ? 0.85 : cfg.dryAmt, wet: 0.3 });
+    (typeof cfg.ridgeStrokes === 'function' ? cfg.ridgeStrokes(top) : (cfg.ridgeStrokes || [])).forEach((rs, i) => br.stroke(rs.pts, Object.assign({ seed: 40 + i, dry: 0.7, ta: 0, tb: 1.1, bristles: 0 }, rs.o)));
+    (cfg.clusters || []).forEach((cl, ci) => {
+      for (let k = 0, placed = 0; k < cl.n * 3 && placed < cl.n; k++) {
+        const a = R() * 6.2832, rr = Math.sqrt(R()), x = cl.x + Math.cos(a) * cl.rx * rr, y = cl.y + Math.sin(a) * cl.ry * rr;
+        if (!pip(poly, x, y)) continue; placed++;
+        const len = (cl.len || 40) * (0.5 + R()), tilt = (cl.tilt === undefined ? 0.12 : cl.tilt) + (R() - 0.5) * 0.25, tt = (cl.t || 1.0) + R() * (span - (cl.t || 1.0) - 0.5);
+        br.stroke([[x, y], [x + tilt * len * 0.5, y + len * 0.5], [x + tilt * len, y + len]], { w: (cl.w || 6) * (0.6 + 0.8 * R()), head: 0.12, start: 0.6, tail: 0.55, tip: 0.1, dry: 0.5 + 0.4 * R(), a: (cl.a || 0.5) * (0.55 + 0.45 * R()), ta: tt, tb: tt + 0.15 + 0.2 * R(), seed: 500 + ci * 997 + k, halo: 0.25, pool: 0.15, wob: 0.3, ds: 1.6 });
+      }
+    });
+    for (let k = 0; k < (cfg.dots === undefined ? 36 : cfg.dots); k++) {
+      const i = Math.floor(R() * (top.length - 1)), p = top[i], tt = 1.0 + R() * (span - 1.6), dx = (R() - 0.5) * 16, dy = 4 + R() * 46;
+      br.stroke([[p[0] + dx, p[1] + dy], [p[0] + dx + 2, p[1] + dy + 4]], { w: 4 + R() * 6, head: 0.2, start: 0.9, tail: 0.5, dry: 0.15, a: 0.55 + 0.4 * R(), ta: tt, tb: tt + 0.1, seed: 900 + k, halo: 0.25, pool: 0, ds: 1.0 });
+    }
+    out.push(br);
+    out.top = top;
+    return out;
+  }
+
+  // ---- a pine tuft: a fan of needle strokes over a flat wash cloud
+  function pineTuft(L, cx, cy, r, t, dt, seed, a) {
+    const R = rng(seed);
+    L.wash([[cx - r, cy + r * 0.1], [cx - r * 0.7, cy - r * 0.38], [cx, cy - r * 0.5], [cx + r * 0.7, cy - r * 0.36], [cx + r, cy + r * 0.1], [cx + r * 0.5, cy + r * 0.28], [cx - r * 0.5, cy + r * 0.28]], { t: t, a: 0.2 * (a || 1), blur: 5, edge: 0.3, edgeW: 1.5 });
+    const n = Math.round(r * 0.75);
+    for (let k = 0; k < n; k++) {
+      const ang = Math.PI * (1.04 + 0.92 * R()), len = r * (0.55 + 0.5 * R()), ox = (R() - 0.5) * r * 0.55, oy = (R() - 0.5) * r * 0.1;
+      const x0 = cx + ox, y0 = cy + oy, x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len * 0.62 + len * 0.14;
+      const bend = (R() - 0.5) * len * 0.2;
+      L.stroke([[x0, y0], [(x0 + x1) / 2 + bend, (y0 + y1) / 2 - len * 0.05], [x1, y1]], { w: 2.2 + r * 0.03, head: 0.05, start: 0.9, tail: 0.3, tip: 0.1, dry: 0.15, a: (0.7 + 0.3 * R()) * (a || 1), ta: t + R() * dt * 0.7, tb: t + R() * dt * 0.7 + dt * 0.3, seed: seed + k, halo: 0, pool: 0, ds: 1.5, bristles: 1 });
+    }
+  }
+
+  // ---- a pine tree: S-curved trunk, bark scales, drooping branches ending in flat needle clouds. base = [x,y]. returns a Layer
+  function pine(name, shot, base, h, lean, t0, span, order, seed, o) {
+    o = o || {}; const R = rng(seed);
+    const pad = h * 0.55, L = new Layer(name, base[0] - pad - Math.abs(lean), base[1] - h - 60, pad * 2 + Math.abs(lean) * 2, h + 100, { shot, span, t0, lead: 0.05, dry: 0.6, order });
+    const bx = base[0], by = base[1], tw = o.trunkW || h * 0.05, sg = lean >= 0 ? 1 : -1;
+    const tp = (f) => [bx + lean * f * f + sg * 0.05 * h * Math.sin(f * 5.2), by - h * f]; // trunk centre at fraction f of its height
+    const tr = [0, 0.18, 0.4, 0.62, 0.82, 1].map(tp);
+    L.stroke(tr, { w: tw, head: 0.04, start: 0.85, tail: 0.3, tip: 0.18, dry: 0.7, a: 0.85, ta: 0, tb: span * 0.35, seed: seed + 1, halo: 0.5, wob: 0.18, bristles: Math.round(tw / 2.4) });
+    L.stroke(tr.map((p) => [p[0] - tw * 0.3, p[1]]), { w: tw * 0.16, head: 0.04, tail: 0.5, tip: 0.2, dry: 0.5, a: 0.95, ta: span * 0.05, tb: span * 0.38, seed: seed + 2, halo: 0.1, bristles: 3 });
+    for (let k = 0; k < 18; k++) { const f = 0.06 + 0.72 * R(), p = tp(f), w2 = tw * (1 - 0.5 * f), x = p[0] + (R() - 0.5) * w2 * 0.6, y = p[1]; L.stroke([[x - w2 * 0.34, y], [x + w2 * 0.3, y + 4]], { w: 2.6, tail: 0.5, dry: 0.5, a: 0.55, ta: span * 0.1 + f * span * 0.3, tb: span * 0.1 + f * span * 0.3 + 0.12, seed: seed + 20 + k, halo: 0, pool: 0, ds: 1.5, bristles: 2 }); }
+    const nb = o.branches || 5;
+    for (let k = 0; k < nb; k++) {
+      const f = 0.3 + 0.62 * (k / nb), side = k % 2 ? 1 : -1, tpk = tp(f), tx = tpk[0], ty = tpk[1], len = h * (0.2 + 0.16 * R()) * (1.15 - f * 0.6), tt = span * (0.28 + 0.5 * f);
+      const ex = tx + side * len, ey = ty - len * 0.12 + len * 0.06;
+      L.stroke([[tx, ty + 5], [tx + side * len * 0.32, ty - len * 0.13], [tx + side * len * 0.66, ty - len * 0.1], [ex, ey]], { w: tw * 0.2, bristles: 4, head: 0.05, tail: 0.4, tip: 0.2, dry: 0.55, ta: tt, tb: tt + span * 0.14, seed: seed + 60 + k, halo: 0.3, pool: 0.1 });
+      pineTuft(L, ex, ey - len * 0.04, len * 0.55, tt + span * 0.1, span * 0.2, seed + 90 + k * 9, 1);
+      if (len > h * 0.1) pineTuft(L, tx + side * len * 0.62, ty - len * 0.2, len * 0.3, tt + span * 0.08, span * 0.2, seed + 190 + k * 9, 0.9);
+    }
+    pineTuft(L, tp(1)[0], tp(1)[1] - h * 0.01, h * 0.15, span * 0.72, span * 0.22, seed + 400, 1);
+    return L;
+  }
+
+  // ---- rock: irregular polygon wash with a heavy wet edge and texture strokes
+  function rock(name, shot, cx, cy, w, h, t0, span, order, seed) {
+    const R = rng(seed), n = 11, poly = [];
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, r = 1 + (R() - 0.5) * 0.3; poly.push([cx + Math.cos(a) * w * 0.5 * r, cy + Math.sin(a) * h * 0.5 * r * (a > Math.PI ? 0.75 : 1)]); }
+    const sp = spline(poly, true, 6);
+    const L = new Layer(name, cx - w * 0.6, cy - h * 0.65, w * 1.2, h * 1.3, { shot, span, t0, lead: span * 0.4, lag: 0.2, haloLead: 0.7, order, color: WASH });
+    L.wash(sp, { a: 0.46, blur: 3.2, edge: 0.9, edgeW: 3, grad: [[cy - h * 0.55, 1], [cy + h * 0.5, 0.6]] });
+    L.wash(sp.filter((p) => p[0] > cx - w * 0.05 && p[1] > cy - h * 0.1), { a: 0.2, blur: 6, edge: 0, t: span * 0.3 });
+    L.stroke(sp.slice(Math.floor(sp.length * 0.45), Math.floor(sp.length * 0.9)), { w: 6, head: 0.1, tail: 0.5, dry: 0.6, a: 0.8, ta: 0, tb: span * 0.6, seed: seed + 3, halo: 0.4, straight: true });
+    for (let k = 0; k < 7; k++) { const x = cx + (R() - 0.3) * w * 0.4, y = cy + (R() - 0.4) * h * 0.4; L.stroke([[x, y], [x + w * 0.12, y + h * 0.1], [x + w * 0.2, y + h * 0.25]], { w: 3 + R() * 5, tail: 0.5, dry: 0.8, a: 0.5, ta: span * (0.2 + 0.6 * R()), tb: span * 0.9, seed: seed + 10 + k, halo: 0.2, pool: 0 }); }
+    L.timeFn((x, y) => span * clamp(((x - (cx - w * 0.5)) / w) * 0.6 + (fbm2(x / 40, y / 40, seed, 3) - 0.5) * 0.4 + 0.15, 0, 1));
+    return L;
+  }
+
+  // ---- reeds / grass tufts: tapered curved strokes
+  function reeds(name, shot, x0, x1, y, hMax, count, t0, span, order, seed) {
+    const R = rng(seed), L = new Layer(name, x0 - 80, y - hMax - 40, x1 - x0 + 160, hMax + 80, { shot, span, t0, order, dry: 0.45 });
+    for (let k = 0; k < count; k++) {
+      const x = lerp(x0, x1, R()), hh = hMax * (0.35 + 0.65 * R()), lean = (R() - 0.5) * hh * 0.7, tt = span * R() * 0.7, bend = (R() - 0.5) * hh * 0.25;
+      L.stroke([[x, y], [x + lean * 0.3 + bend, y - hh * 0.5], [x + lean * 0.8, y - hh * 0.85], [x + lean + bend * 0.5, y - hh]], { w: 3 + R() * 4, head: 0.04, start: 0.9, tail: 0.5, tip: 0.03, dry: 0.45, a: 0.4 + 0.45 * R(), ta: tt, tb: tt + span * 0.3, seed: seed + k, halo: 0.2, pool: 0.1, ds: 1.8 });
+    }
+    return L;
+  }
+
+  // ================================================== dynamic figures (drawn each frame into the overlay canvas)
+  // Traveller: adult proportions (7.5 heads), conical hat, robe to mid-calf, staff, pack. Faces right (dir 1). (x, y) = ground point under the feet, H = full height in px.
+  function ik(hx, hy, fx, fy, l1, l2, bend) {
+    let dx = fx - hx, dy = fy - hy, d = Math.hypot(dx, dy); d = Math.min(d, l1 + l2 - 0.001);
+    const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+    const ux = dx / d, uy = dy / d;
+    return [hx + ux * a - uy * hh * bend, hy + uy * a + ux * hh * bend];
+  }
+  function traveller(ctx, x, y, H, phase, dir, o) {
+    o = o || {}; const u = H, walking = o.walk !== false;
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(0.025);
+    const ph = phase * Math.PI * 2, bob = walking ? Math.abs(Math.sin(ph)) * 0.014 * u : 0;
+    const hipY = -0.46 * u - bob, hipX = -0.004 * u, stride = 0.16 * u;
+    const leg = (k) => { const p = ph + k * Math.PI, fx = hipX + Math.sin(p) * stride * (walking ? 1 : 0.15) + 0.01 * u, lift = walking ? Math.max(0, Math.cos(p)) * 0.07 * u : 0; return { fx, fy: -lift, k, kn: ik(hipX, hipY, fx, -lift - 0.03 * u, 0.235 * u, 0.235 * u, -1) }; };
+    const L0 = leg(0), L1 = leg(1);
+    const ink = "#16161a", ink2 = "#222226", lite = "#3c3b3f";
+    const shin = (lg, col) => {
+      ctx.fillStyle = col; const a = lg.kn, b = [lg.fx, lg.fy - 0.03 * u], dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1, nx = -dy / m, ny = dx / m;
+      ctx.beginPath(); ctx.moveTo(a[0] + nx * 0.031 * u, a[1] + ny * 0.031 * u); ctx.lineTo(b[0] + nx * 0.019 * u, b[1] + ny * 0.019 * u); ctx.lineTo(b[0] - nx * 0.019 * u, b[1] - ny * 0.019 * u); ctx.lineTo(a[0] - nx * 0.031 * u, a[1] - ny * 0.031 * u); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(a[0], a[1], 0.031 * u, 0, 6.2832); ctx.fill();
+      // straw sandal: a long low shape, toe forward
+      ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(b[0] - 0.035 * u, b[1] + 0.004 * u); ctx.quadraticCurveTo(b[0] + 0.01 * u, b[1] - 0.03 * u, b[0] + 0.07 * u, b[1] + 0.016 * u); ctx.lineTo(b[0] + 0.075 * u, b[1] + 0.03 * u); ctx.lineTo(b[0] - 0.04 * u, b[1] + 0.03 * u); ctx.closePath(); ctx.fill();
+    };
+    shin(L1, ink2);
+    // staff: bamboo with a knot, planted ahead of the hand
+    const sx = 0.2 * u + Math.sin(ph + 1.5) * 0.02 * u * (walking ? 1 : 0), handX = 0.13 * u, handY = -0.57 * u - bob;
+    ctx.strokeStyle = "#202023"; ctx.lineCap = "round"; ctx.lineWidth = Math.max(1.6, 0.018 * u); ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(handX - 0.015 * u, -0.95 * u); ctx.stroke();
+    ctx.strokeStyle = lite; ctx.lineWidth = Math.max(1, 0.01 * u); ctx.beginPath(); ctx.moveTo(sx - 0.016 * u, -0.34 * u); ctx.lineTo(sx + 0.016 * u, -0.34 * u); ctx.stroke();
+    // bundle on the back, tied with a cord across the chest
+    ctx.fillStyle = "#26262a"; ctx.beginPath(); ctx.moveTo(-0.05 * u, -0.78 * u - bob); ctx.quadraticCurveTo(-0.17 * u, -0.8 * u - bob, -0.2 * u, -0.66 * u - bob); ctx.quadraticCurveTo(-0.19 * u, -0.52 * u - bob, -0.075 * u, -0.54 * u - bob); ctx.closePath(); ctx.fill();
+    // robe: shoulders to below the knee; the hem swings with the legs
+    const swA = Math.sin(ph) * 0.03 * u, swB = Math.sin(ph + Math.PI) * 0.03 * u, hemY = -0.255 * u - bob;
+    const rg = ctx.createLinearGradient(0, -0.8 * u, 0, -0.25 * u); rg.addColorStop(0, "rgba(20,20,24,0.55)"); rg.addColorStop(0.5, "rgba(20,20,24,0.74)"); rg.addColorStop(1, "rgba(20,20,24,0.9)"); ctx.fillStyle = rg; ctx.beginPath();
+    ctx.moveTo(-0.075 * u, -0.78 * u - bob); ctx.quadraticCurveTo(0.005 * u, -0.815 * u - bob, 0.085 * u, -0.78 * u - bob);
+    ctx.lineTo(0.092 * u, -0.62 * u - bob); ctx.quadraticCurveTo(0.1 * u, -0.4 * u - bob, 0.135 * u + swA, hemY);
+    ctx.quadraticCurveTo(0.0, hemY + 0.03 * u, -0.125 * u + swB, hemY); ctx.quadraticCurveTo(-0.09 * u, -0.5 * u - bob, -0.08 * u, -0.64 * u - bob); ctx.closePath(); ctx.fill();
+    // cloth: the figure is drawn as ink alpha, so tone = alpha. Clip to the robe; the back side and dark folds add ink, lit folds and the hem highlight carve it away (destination-out)
+    ctx.save(); ctx.clip();
+    const lg = ctx.createLinearGradient(-0.12 * u, 0, 0.14 * u, 0); lg.addColorStop(0, "rgba(8,8,12,0.55)"); lg.addColorStop(0.55, "rgba(8,8,12,0.0)");
+    ctx.fillStyle = lg; ctx.fillRect(-0.2 * u, -0.85 * u - bob, 0.4 * u, 0.7 * u);
+    ctx.lineCap = "round";
+    for (let k = 0; k < 7; k++) {
+      const bx = (-0.085 + 0.03 * k) * u, sw = (k - 3) * 0.011 * u + swA * (0.2 + k * 0.13), dark = k % 2 === 0;
+      ctx.globalCompositeOperation = dark ? "source-over" : "destination-out";
+      ctx.strokeStyle = "#07070a"; ctx.globalAlpha = dark ? 0.55 : 0.5; ctx.lineWidth = Math.max(1.6, (dark ? 0.015 : 0.012) * u);
+      ctx.beginPath(); ctx.moveTo(bx, -0.5 * u - bob); ctx.quadraticCurveTo(bx + sw * 0.4, -0.4 * u - bob * 0.5, bx + sw, hemY - 0.005 * u); ctx.stroke();
+    }
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 0.5; ctx.strokeStyle = "#07070a"; ctx.lineWidth = Math.max(1.4, 0.012 * u);
+    for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo((-0.08 + 0.05 * k) * u, -0.5 * u - bob); ctx.quadraticCurveTo((-0.06 + 0.05 * k) * u, -0.56 * u - bob, (-0.07 + 0.05 * k) * u, -0.64 * u - bob); ctx.stroke(); }
+    ctx.globalCompositeOperation = "destination-out"; ctx.globalAlpha = 0.6; ctx.lineWidth = Math.max(1.6, 0.013 * u);
+    ctx.beginPath(); ctx.moveTo(-0.125 * u + swB, hemY - 0.004 * u); ctx.quadraticCurveTo(0.0, hemY + 0.026 * u, 0.135 * u + swA, hemY - 0.004 * u); ctx.stroke();
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.restore();
+    ctx.strokeStyle = "#7a7880"; ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(1.4, 0.011 * u); ctx.globalAlpha = 0.95;
+    ctx.beginPath(); ctx.moveTo(0.075 * u, -0.78 * u - bob); ctx.lineTo(-0.03 * u, -0.55 * u - bob); ctx.stroke(); // cross collar
+    ctx.beginPath(); ctx.moveTo(-0.01 * u, -0.5 * u - bob); ctx.quadraticCurveTo(0.0, -0.4 * u, 0.02 * u + swA * 0.3, hemY - 0.01 * u); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0.05 * u, -0.5 * u - bob); ctx.quadraticCurveTo(0.075 * u, -0.38 * u, 0.09 * u + swA * 0.6, hemY - 0.01 * u); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = "#2c2c30"; ctx.lineWidth = 0.024 * u; ctx.beginPath(); ctx.moveTo(-0.085 * u, -0.505 * u - bob); ctx.lineTo(0.098 * u, -0.5 * u - bob); ctx.stroke();
+    shin(L0, "#2a2a2e");
+    // front arm: a wide sleeve to the hand on the staff
+    ctx.fillStyle = "#26262a"; ctx.beginPath(); ctx.moveTo(0.015 * u, -0.775 * u - bob); ctx.lineTo(0.08 * u, -0.75 * u - bob); ctx.lineTo(handX + 0.03 * u, handY + 0.005 * u); ctx.lineTo(handX - 0.035 * u, handY + 0.055 * u); ctx.lineTo(-0.005 * u, -0.66 * u - bob); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#4a4945"; ctx.beginPath(); ctx.arc(handX, handY, 0.018 * u, 0, 6.2832); ctx.fill();
+    // head (the face is paper-toned wash), then the conical hat with a wide brim
+    ctx.fillStyle = "#55534e"; ctx.beginPath(); ctx.ellipse(0.015 * u, -0.822 * u - bob, 0.047 * u, 0.054 * u, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = "#3b3a37"; ctx.beginPath(); ctx.ellipse(0.0 * u, -0.835 * u - bob, 0.04 * u, 0.045 * u, 0, 0.6, 3.4); ctx.fill();
+    const hy = -0.858 * u - bob;
+    ctx.fillStyle = "#101012"; ctx.beginPath(); ctx.moveTo(0.012 * u, -1.0 * u - bob); ctx.quadraticCurveTo(-0.075 * u, hy - 0.07 * u, -0.2 * u, hy + 0.012 * u);
+    ctx.quadraticCurveTo(0.012 * u, hy + 0.045 * u, 0.205 * u, hy + 0.012 * u); ctx.quadraticCurveTo(0.1 * u, hy - 0.07 * u, 0.012 * u, -1.0 * u - bob); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#4b4a4e"; ctx.lineWidth = Math.max(1, 0.007 * u); ctx.globalAlpha = 0.7;
+    for (const f of [0.38, 0.62]) { ctx.beginPath(); ctx.moveTo(0.012 * u - 0.16 * f * u, lerp(-1.0 * u, hy, f) - bob); ctx.quadraticCurveTo(0.012 * u, lerp(-1.0 * u, hy, f) + 0.02 * u - bob, 0.012 * u + 0.17 * f * u, lerp(-1.0 * u, hy, f) - bob); ctx.stroke(); }
+    ctx.globalAlpha = 1; ctx.restore();
+  }
+
+  // a bird in flight: two curved wings that flap; scale s, wing phase
+  function bird(ctx, x, y, s, ph, a) {
+    const f = Math.sin(ph) , up = 0.5 + 0.5 * f; ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a; ctx.strokeStyle = "#1a1a1c"; ctx.lineCap = "round";
+    for (const side of [-1, 1]) {
+      const tipY = lerp(-0.5, 0.65, 1 - up) * s, tipX = side * s * 1.15;
+      ctx.lineWidth = Math.max(1.2, s * 0.17);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(side * s * 0.62, tipY * 0.2 - s * (0.28 + 0.2 * up), tipX, tipY); ctx.stroke();
+      ctx.lineWidth = Math.max(1, s * 0.09); ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.lineTo(tipX + side * s * 0.12, tipY + s * 0.1); ctx.stroke();
+    }
+    ctx.fillStyle = "#1a1a1c"; ctx.beginPath(); ctx.ellipse(0, s * 0.02, s * 0.14, s * 0.1, 0, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+
+
+  // ---- text as ink: brush calligraphy (InkBrush) or Latin labels. o: str, font, size, x, y (top-left of first char box for vertical, baseline-left for horizontal), vertical, lineH, t0, dur, order, shot, dry, span
+  function textLayer(name, shot, o) {
+    const size = o.size, lineH = o.lineH || size * 1.12, vertical = !!o.vertical, str = Array.from(o.str);
+    const tmp = mk(8, 8).getContext("2d"); tmp.font = o.font;
+    const wd = vertical ? size * 1.5 : Math.ceil(tmp.measureText(o.str).width + size * 0.8), ht = vertical ? str.length * lineH + size * 0.6 : size * 1.7;
+    const x0 = vertical ? o.x - wd / 2 : o.x - size * 0.2, y0 = vertical ? o.y - size * 0.3 : o.y - size * 1.1;
+    const span = o.dur || 1.2;
+    const L = new Layer(name, x0, y0, wd, ht, Object.assign({ shot, span, t0: o.t0, lead: o.lead || 0.12, lag: 0.25, haloLead: 0.6, dry: o.dry === undefined ? 0.4 : o.dry, wet: 0.35, order: o.order }, o.until !== undefined ? { until: o.until } : {}));
+    const paint = (c) => { c.font = o.font; c.textBaseline = vertical ? "middle" : "alphabetic"; c.textAlign = vertical ? "center" : "left";
+      if (vertical) str.forEach((ch, i) => c.fillText(ch, o.x, o.y + size * 0.5 + i * lineH)); else c.fillText(o.str, o.x, o.y); };
+    L.core.save(); L.core.fillStyle = "#000"; L.core.globalAlpha = o.a || 1; paint(L.core); L.core.restore();
+    L.halo.save(); L.halo.filter = "blur(3px)"; L.halo.fillStyle = "#000"; L.halo.globalAlpha = 0.4; paint(L.halo); L.halo.restore();
+    const along = vertical ? (x, y) => (y - y0) / ht : (x, y) => (x - x0) / wd;
+    const f = (x, y) => span * clamp(along(x, y) * 0.86 + (fbm2(x / 25, y / 25, 5, 2) - 0.5) * 0.12, 0, 1);
+    L.timeFn(f); return L;
+  }
+
+  // ---- pagoda tier i of n at centre cx, baseline y: eave stroke, body wash. widths taper. Returns {layer}
+  function pagodaTier(name, shot, cx, yBase, w, tierH, t0, span, order, seed) {
+    const L = new Layer(name, cx - w * 0.62, yBase - tierH - 30, w * 1.24, tierH + 50, { shot, span, t0, lead: 0.06, dry: 0.3, order, wet: 0.3 });
+    const bodyW = w * 0.62, bodyH = tierH * 0.52, roofY = yBase - bodyH, roofH = tierH * 0.46;
+    // body: pale wash box, edge posts, a dark door slot
+    L.wash([[cx - bodyW / 2, yBase], [cx - bodyW / 2, roofY], [cx + bodyW / 2, roofY], [cx + bodyW / 2, yBase]], { a: 0.26, blur: 1.5, edge: 0.9, edgeW: 2.4 });
+    for (const sx of [-1, 1]) L.stroke([[cx + sx * bodyW / 2, yBase], [cx + sx * bodyW / 2, roofY + 2]], { w: 8, tail: 0.1, tip: 0.8, dry: 0.15, ta: 0, tb: span * 0.3, seed: seed + 1 + sx, halo: 0.3, straight: true, bristles: 4 });
+    L.wash([[cx - bodyW * 0.11, yBase], [cx - bodyW * 0.11, yBase - bodyH * 0.62], [cx + bodyW * 0.11, yBase - bodyH * 0.62], [cx + bodyW * 0.11, yBase]], { a: 0.62, blur: 1.2, edge: 0.4, edgeW: 1.5 });
+    // roof: a dark curved slab with upturned corners, an eave line under it
+    const rp = [[cx - w / 2, roofY - 16], [cx - w * 0.4, roofY + 1], [cx - w * 0.2, roofY + 6], [cx, roofY + 7], [cx + w * 0.2, roofY + 6], [cx + w * 0.4, roofY + 1], [cx + w / 2, roofY - 16], [cx + w * 0.3, roofY - roofH * 0.75], [cx + w * 0.12, roofY - roofH], [cx - w * 0.12, roofY - roofH], [cx - w * 0.3, roofY - roofH * 0.75]];
+    L.wash(rp, { a: 0.7, blur: 1.3, edge: 0.7, edgeW: 2.6 });
+    L.stroke([[cx - w / 2, roofY - 16], [cx - w * 0.38, roofY + 3], [cx, roofY + 9], [cx + w * 0.38, roofY + 3], [cx + w / 2, roofY - 16]], { w: 10, head: 0.05, start: 0.7, tail: 0.2, tip: 0.3, dry: 0.3, ta: span * 0.3, tb: span * 0.9, seed: seed + 5, halo: 0.5, pool: 0.3 });
+    L.stroke([[cx - w * 0.3, roofY - roofH * 0.75], [cx - w * 0.1, roofY - roofH * 0.98], [cx + w * 0.1, roofY - roofH * 0.98], [cx + w * 0.3, roofY - roofH * 0.75]], { w: 6, tail: 0.3, dry: 0.4, a: 0.9, ta: span * 0.5, tb: span, seed: seed + 6, halo: 0.2 });
+    return L;
+  }
+
+  // ---- the traveller seen from behind with arms spread to hug a trunk. open: 0..1
+  function hugger(ctx, x, y, H, open) {
+    const u = H; ctx.save(); ctx.translate(x, y);
+    const ink = "#17171a"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = ink; ctx.lineWidth = 0.05 * u;
+    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 0.03 * u, -0.46 * u); ctx.lineTo(sx * 0.045 * u, -0.02 * u); ctx.stroke(); }
+    ctx.fillStyle = "#1e1e22"; ctx.beginPath(); ctx.moveTo(-0.09 * u, -0.77 * u); ctx.quadraticCurveTo(0, -0.8 * u, 0.09 * u, -0.77 * u); ctx.lineTo(0.12 * u, -0.28 * u); ctx.quadraticCurveTo(0, -0.255 * u, -0.12 * u, -0.28 * u); ctx.closePath(); ctx.fill();
+    // arms: down at the sides -> reaching out and forward around the trunk
+    const reach = open * 0.25 * u;
+    ctx.strokeStyle = "#26262a"; ctx.lineWidth = 0.055 * u;
+    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 0.085 * u, -0.74 * u); ctx.quadraticCurveTo(sx * (0.12 + 0.1 * open) * u, -0.64 * u + open * 0.1 * u, sx * (0.1 + reach / u) * u, -0.58 * u - open * 0.1 * u); ctx.stroke(); ctx.fillStyle = "#2c2c30"; ctx.beginPath(); ctx.arc(sx * (0.1 + reach / u) * u, -0.58 * u - open * 0.1 * u, 0.026 * u, 0, 6.2832); ctx.fill(); }
+    ctx.fillStyle = "#3b3a3a"; ctx.beginPath(); ctx.ellipse(0, -0.815 * u, 0.045 * u, 0.05 * u, 0, 0, 6.2832); ctx.fill();
+    const hy = -0.855 * u; ctx.fillStyle = "#121214"; ctx.beginPath(); ctx.moveTo(0, -1.0 * u); ctx.quadraticCurveTo(-0.075 * u, hy - 0.06 * u, -0.17 * u, hy + 0.012 * u); ctx.quadraticCurveTo(0, hy + 0.035 * u, 0.17 * u, hy + 0.012 * u); ctx.quadraticCurveTo(0.075 * u, hy - 0.06 * u, 0, -1.0 * u); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  G.Art = { textLayer, pagodaTier, hugger, ridge, underPoly, farRange, mistBand, massif, pip, pineTuft, pine, rock, reeds, traveller, bird, INK, WASH, PALE };
+})(window);
+
+</script><script>
+// The seven staged shots. Each returns { layers, cam(tl, t), dyn(ctx, t, cam), dynOrder }.
+(function (G) {
+  const { rng, clamp, lerp, sm, vnoise, fbm2, spline, ease } = G.CW;
+  const { Layer } = G.Ink;
+  const A = G.Art;
+  const pathAt = (pts, s) => { // point and tangent on a polyline at fraction s of its length
+    let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let d = clamp(s) * L, i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; }
+    const f = seg[i] ? d / seg[i] : 0; return { x: lerp(pts[i][0], pts[i + 1][0], f), y: lerp(pts[i][1], pts[i + 1][1], f), dx: pts[i + 1][0] - pts[i][0], dy: pts[i + 1][1] - pts[i][1] };
+  };
+  const radialTime = (cx, cy, r, dur) => (x, y) => dur * clamp(Math.hypot(x - cx, y - cy) / r * 0.9 + (fbm2(x / 50, y / 50, 4, 3) - 0.5) * 0.3, 0, 1);
+
+  // ------------------------------------------------------------------ shot A: the lone traveller on the first stretch of road
+  function shotA(C) {
+    const layers = [], t0 = C.start - 0.7;
+    // sun disc and two pale ranges fade in from the mist
+    const sun = new Layer("sun", 680, 210, 240, 240, { shot: 0, span: 2.6, t0, lead: 1.4, lag: 0.2, haloLead: 1, color: A.WASH, order: 1 });
+    const circ = []; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.2832; circ.push([800 + Math.cos(a) * 98, 330 + Math.sin(a) * 98]); }
+    sun.wash(circ, { a: 0.16, blur: 6, edge: 0.45, edgeW: 3 }); sun.timeFn(radialTime(800, 330, 110, 2.6)); layers.push(sun);
+    layers.push(A.farRange("far1", 0, 560, 760, A.ridge(0, 1080, 720, [[170, 190, 330], [520, 300, 340], [880, 230, 320], [1060, 140, 200]], { seed: 21, rough: 12 }), 0.15, 12, t0, 3.2, 2));
+    layers.push(A.farRange("far2", 0, 700, 900, A.ridge(0, 1080, 880, [[80, 170, 280], [400, 150, 260], [780, 250, 340], [1020, 190, 250]], { seed: 33, rough: 16 }), 0.23, 8, t0 + 0.3, 3.2, 3));
+    layers.push(A.mistBand("mist1", 0, 640, 320, 0.8, 7, 4, 7));
+    // the far hill behind, then the monumental massif: the opening black stroke sweeps up its left ridge
+    layers.push(...A.massif("hill", 0, { outline: [[-40, 1250], [40, 1130], [110, 1010], [190, 920], [270, 880], [340, 900], [400, 980], [470, 1100], [540, 1250]], base: 1260, t0: t0 + 0.2, order: 3.5, seed: 31, span: 3.2, wash: 0.2, rough: 18, dots: 10, shades: [], clusters: [{ x: 250, y: 1030, rx: 140, ry: 90, n: 36, w: 5, len: 30, a: 0.25 }], ridgeStrokes: [] }));
+    const mo = {
+      outline: [[-30, 1330], [40, 1245], [100, 1150], [165, 1040], [215, 950], [205, 905], [262, 860], [290, 770], [352, 660], [430, 568], [520, 506], [620, 482], [718, 490], [800, 530], [852, 606], [872, 650], [862, 720], [890, 780], [925, 880], [985, 960], [1060, 1040], [1140, 1120], [1160, 1330]],
+      base: 1335, t0, order: 5, seed: 12, span: 4.6, wash: 0.34, rough: 22, dots: 44,
+      shades: [
+        { pts: [[640, 520], [790, 560], [856, 680], [878, 850], [930, 975], [800, 1010], [700, 870], [652, 700]], a: 0.3, t: 1.4, grad: [[500, 1], [1000, 0.5]] },
+        { pts: [[170, 1060], [262, 930], [330, 860], [392, 1010], [330, 1160], [190, 1210]], a: 0.2, t: 1.8 },
+      ],
+      ridgeStrokes: (top) => { const sl = (a, b, st) => top.filter((p) => p[0] >= a && p[0] <= b).filter((_, i) => i % (st || 4) === 0); return [
+        { pts: sl(10, 620), o: { w: 30, ta: 0, tb: 1.0, dry: 0.72, tail: 0.6, tip: 0.04 } },
+        { pts: sl(660, 1100, 4), o: { w: 22, ta: 0.9, tb: 1.6, dry: 0.7, tail: 0.5 } },
+      ]; },
+      clusters: [
+        { x: 610, y: 640, rx: 240, ry: 150, n: 150, w: 7, len: 38, a: 0.6, t: 1.0, tilt: 0.1 },
+        { x: 440, y: 790, rx: 160, ry: 190, n: 90, w: 6, len: 34, a: 0.5, t: 1.6, tilt: 0.16 },
+        { x: 830, y: 800, rx: 90, ry: 190, n: 80, w: 6, len: 40, a: 0.55, t: 1.8, tilt: 0.05 },
+        { x: 320, y: 1030, rx: 170, ry: 130, n: 70, w: 6, len: 34, a: 0.42, t: 2.2, tilt: 0.2 },
+        { x: 660, y: 1020, rx: 330, ry: 130, n: 90, w: 5, len: 30, a: 0.3, t: 2.4, tilt: 0.05 },
+      ],
+    };
+    layers.push(...A.massif("massif", 0, mo));
+    // the road: a trail along the foot of the mountain, drawn ahead of the walker
+    const road = [[-10, 1300], [130, 1288], [280, 1268], [430, 1244], [560, 1222], [700, 1196], [850, 1166], [1000, 1136]];
+    const roadL = new Layer("road", -20, 1100, 1120, 240, { shot: 0, span: 2.6, t0: t0 + 0.6, lead: 0.05, dry: 0.6, order: 6 });
+    roadL.stroke(road, { w: 9, head: 0.04, start: 0.8, tail: 0.5, tip: 0.2, dry: 0.65, a: 0.55, ta: 0, tb: 2.4, seed: 77, halo: 0.6, wob: 0.3 });
+    layers.push(roadL);
+    layers.push(A.mistBand("mist2", 0, 1330, 270, 0.97, 13, 7, 5));
+    // foreground under the caption band: a still pond, two rocks, reeds
+    const pond = new Layer("pond", 0, 1580, 1080, 340, { shot: 0, span: 3, t0: t0 + 1.2, lead: 0.1, dry: 0.7, order: 8 });
+    const R = rng(55);
+    for (let k = 0; k < 9; k++) { const y = 1600 + k * 34 + R() * 16, x = 40 + R() * 600; pond.stroke([[x, y], [x + 180 + R() * 280, y + (R() - 0.5) * 6]], { w: 4 + R() * 5, head: 0.2, tail: 0.6, dry: 0.8, a: 0.4, ta: R() * 1.8, tb: 0.9 + R() * 2, seed: 600 + k, halo: 0.3, pool: 0 }); }
+    pond.wash([[0, 1590], [1080, 1580], [1080, 1920], [0, 1920]], { a: 0.1, blur: 18, edge: 0, grad: [[1580, 0.2], [1700, 1], [1920, 1]] }); pond.timeFn((x, y) => 3 * clamp(x / 1080 * 0.7 + (y - 1580) / 340 * 0.2 + 0.1, 0, 1));
+    layers.push(pond);
+    layers.push(A.rock("rockL", 0, 140, 1760, 380, 210, t0 + 1.6, 1.4, 9, 71));
+    layers.push(A.rock("rockR", 0, 960, 1830, 320, 170, t0 + 2.0, 1.4, 10, 83));
+    layers.push(A.reeds("reedsR", 0, 760, 1060, 1900, 300, 16, t0 + 2.2, 2.0, 11, 91));
+    layers.push(A.reeds("reedsL", 0, 40, 330, 1900, 200, 10, t0 + 2.6, 1.8, 12, 97));
+    layers.sort((a, b) => a.o.order - b.o.order);
+    const dyn = (c, t, cam) => {
+      const tl = t - t0;
+      if (tl > 0.5) {
+        const s = lerp(0.1, 0.42, clamp((tl - 0.3) / 4.5)), p = pathAt(road, s), H = lerp(250, 205, s / 0.5);
+        A.traveller(c, p.x, p.y + 4, H, tl * 1.25, p.dx >= 0 ? 1 : -1);
+      }
+      if (tl > 2.2) for (let k = 0; k < 3; k++) { const f = clamp((tl - 2.2) / 6); A.bird(c, 560 + f * 260 + k * 78 - k * k * 10, 250 - f * 40 + k * 34 + Math.sin(tl * 0.8 + k) * 5, 22 - k * 3, tl * 7 + k * 1.3, clamp((tl - 2.2) * 1.5)); }
+    };
+    return { layers, cam: (tl) => ({ x: 540, y: 960, zoom: 1 + 0.012 * clamp(tl / 4.9) }), dyn, dynOrder: 7 };
+  }
+
+
+  // ---- shared pieces ------------------------------------------------------------------------------------------------
+  const peaks = (seed, hMax, n) => { const R = rng(seed), out = []; for (let i = 0; i < n; i++) out.push([(i + 0.3 + R() * 0.5) * 1080 / n, hMax * (0.45 + 0.55 * R()), 180 + R() * 160]); return out; };
+  function backdrop(shot, t0, o) {
+    o = Object.assign({ seed: 5, base1: 760, base2: 900, h1: 260, h2: 200, a1: 0.14, a2: 0.2, order: 1, mist: true }, o);
+    const L = [];
+    L.push(A.farRange("far1-" + shot, shot, o.base1 - 200, o.base1 + 40, A.ridge(0, 1080, o.base1, peaks(o.seed, o.h1, 4), { seed: o.seed + 1, rough: 12 }), o.a1, 12, t0, 3.0, o.order));
+    L.push(A.farRange("far2-" + shot, shot, o.base2 - 160, o.base2 + 40, A.ridge(0, 1080, o.base2, peaks(o.seed + 7, o.h2, 4), { seed: o.seed + 2, rough: 16 }), o.a2, 8, t0 + 0.25, 3.0, o.order + 0.1));
+    if (o.mist) L.push(A.mistBand("mistb-" + shot, shot, o.base2 - 160, 320, 0.8, o.seed + 3, o.order + 0.2, 6));
+    return L;
+  }
+  // a quiet ink ground under the caption band: a pale wash and a few dry horizontal strokes (no objects)
+  function ground(shot, t0, seed) {
+    const L = new Layer("ground" + shot, 0, 1620, 1080, 300, { shot, span: 1.6, t0, lead: 0.7, haloLead: 1, order: 8.5, color: A.WASH, dry: 0.5 });
+    L.wash([[-20, 1760], [300, 1730], [700, 1745], [1100, 1725], [1100, 1960], [-20, 1960]], { a: 0.1, blur: 40, edge: 0, t: 0 });
+    for (let k = 0; k < 4; k++) L.stroke([[80 + k * 190, 1700 + k * 46], [420 + k * 190, 1692 + k * 46 + (k % 2) * 6], [760 + k * 120, 1700 + k * 46]], { w: 9 + k * 2, head: 0.03, tail: 0.7, tip: 0.05, dry: 0.7, a: 0.2, ta: k * 0.15, tb: 1.3 + k * 0.1, seed: seed + k, halo: 0.6, wob: 0.2 });
+    return L;
+  }
+  const clearBand = (shot, order, seed) => A.mistBand("band-" + shot, shot, 1320, 280, 0.97, seed, order, 5);
+
+  // seal: rounded red square, ink-starved speckles, the character knocked out. returns a stamp layer
+  function seal(shot, x, y, size, t0, order, ch) {
+    const cv = G.Ink.mk(size + 24, size + 24), c = cv.getContext("2d"), R = rng(91);
+    c.translate(12, 12);
+    c.fillStyle = "#fff"; c.beginPath(); const r = size * 0.1; c.moveTo(r, 0); c.arcTo(size, 0, size, size, r); c.arcTo(size, size, 0, size, r); c.arcTo(0, size, 0, 0, r); c.arcTo(0, 0, size, 0, r); c.closePath(); c.fill();
+    c.globalCompositeOperation = "destination-out";
+    c.font = Math.round(size * 0.82) + "px InkBrush"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(ch, size / 2, size * 0.54);
+    for (let k = 0; k < size * 7; k++) { c.globalAlpha = 0.25 + R() * 0.6; c.beginPath(); c.arc(R() * size, R() * size, 0.4 + R() * 1.4, 0, 6.2832); c.fill(); }
+    c.globalAlpha = 1;
+    // a thin inner frame knocked out near the edge keeps the carved look
+    c.lineWidth = size * 0.028; c.strokeStyle = "#fff"; c.globalCompositeOperation = "destination-out"; c.strokeRect(size * 0.07, size * 0.07, size * 0.86, size * 0.86);
+    const L = new Layer("seal", x - size / 2 - 12, y - size / 2 - 12, size + 24, size + 24, { kind: "stamp", color: [0.722, 0.149, 0.173], shot, t0, order });
+    L.mistCanvas = cv; return L;
+  }
+
+  // ------------------------------------------------------------------ shot B: the book (bamboo slips) and its title
+  function shotB(C) {
+    const t0 = C.start, layers = [];
+    layers.push(...backdrop(1, t0, { seed: 14, base1: 600, base2: 760, h1: 220, h2: 190 }));
+    // a pine branch frames the top right
+    const br = new Layer("branch", 640, 20, 460, 360, { shot: 1, span: 2.4, t0: t0 + 0.1, order: 3, dry: 0.5 });
+    br.stroke([[1110, 80], [960, 140], [820, 200], [700, 250]], { w: 26, head: 0.05, start: 0.9, tail: 0.5, tip: 0.2, dry: 0.5, ta: 0, tb: 1.0, seed: 31, halo: 0.5, wob: 0.25 });
+    A.pineTuft(br, 880, 200, 120, 0.7, 1.0, 301, 1); A.pineTuft(br, 1010, 130, 100, 0.9, 1.0, 311, 1); A.pineTuft(br, 740, 262, 84, 1.1, 1.0, 321, 1);
+    layers.push(br);
+    // the bundle: 8 slips, cords, brushed columns
+    const N = 8, sw = 100, gap = 4, sx0 = Math.round((1080 - (N * sw + (N - 1) * gap)) / 2), sy0 = 470, sh = 730;
+    const slips = new Layer("slips", sx0 - 30, sy0 - 40, N * (sw + gap) + 60, sh + 100, { shot: 1, span: 2.2, t0: t0 + 0.15, lead: 0.7, lag: 0.2, haloLead: 1, color: A.WASH, order: 5 });
+    for (let i = 0; i < N; i++) {
+      const x = sx0 + i * (sw + gap), jit = (k) => (vnoise(i * 3 + k, 9) - 0.5) * 6;
+      slips.wash([[x + 3, sy0 + jit(1)], [x + sw - 3, sy0 + jit(2)], [x + sw, sy0 + 10 + jit(3)], [x + sw, sy0 + sh - 8 + jit(4)], [x + sw - 3, sy0 + sh + jit(5)], [x + 3, sy0 + sh + jit(6)], [x, sy0 + sh - 8], [x, sy0 + 10]], { a: 0.2 + 0.06 * (i % 3), blur: 1.6, edge: 1.0, edgeW: 3.2 });
+      // fibre lines down the slip
+      slips.draw((c) => { c.globalAlpha = 0.16; c.lineWidth = 1; for (let k = 0; k < 7; k++) { const xx = x + 10 + k * (sw - 20) / 6 + (vnoise(i * 9 + k, 21) - 0.5) * 6; c.beginPath(); c.moveTo(xx, sy0 + 14); c.lineTo(xx + (vnoise(k + i, 5) - 0.5) * 8, sy0 + sh - 14); c.stroke(); } });
+    }
+    slips.timeFn((x, y) => 2.2 * clamp((x - sx0) / (N * sw) * 0.8 + (fbm2(x / 70, y / 70, 3, 3) - 0.5) * 0.3 + 0.08, 0, 1));
+    for (let i = 0; i < N; i++) {
+      const x = sx0 + i * (sw + gap), sd = i * 7;
+      slips.stroke([[x + 2, sy0 + 6], [x + 3, sy0 + sh * 0.5], [x + 2, sy0 + sh - 6]], { w: 5, tail: 0.3, dry: 0.5, a: 0.5, ta: 0.2, tb: 1.6, seed: 500 + sd, halo: 0.3, ds: 3 });
+      slips.stroke([[x + sw - 2, sy0 + 6], [x + sw - 3, sy0 + sh * 0.5], [x + sw - 2, sy0 + sh - 6]], { w: 4, tail: 0.3, dry: 0.6, a: 0.4, ta: 0.3, tb: 1.7, seed: 520 + sd, halo: 0.3, ds: 3 });
+      slips.stroke([[x + 4, sy0 + sh * (0.48 + 0.08 * (i % 3))], [x + sw / 2, sy0 + sh * (0.48 + 0.08 * (i % 3)) + 3], [x + sw - 4, sy0 + sh * (0.48 + 0.08 * (i % 3)) - 1]], { w: 5, tail: 0.3, dry: 0.5, a: 0.45, ta: 0.5, tb: 1.2, seed: 540 + sd, halo: 0.3, ds: 3 });
+      slips.stroke([[x + sw * 0.5, sy0 + 12], [x + sw * 0.46, sy0 + sh * 0.4]], { w: 22, tail: 0.6, dry: 0.7, a: 0.2 + 0.05 * (i % 3), ta: 0.3, tb: 1.8, seed: 560 + sd, halo: 0.6, ds: 3 });
+    }
+    layers.push(slips);
+    const cords = new Layer("cords", sx0 - 30, sy0, N * (sw + gap) + 60, sh, { shot: 1, span: 1.2, t0: t0 + 0.9, order: 6, dry: 0.3 });
+    for (const [yy, sd] of [[sy0 + 96, 5], [sy0 + sh - 96, 6]]) {
+      cords.stroke([[sx0 - 18, yy], [sx0 + N * (sw + gap) * 0.5, yy + 5], [sx0 + N * (sw + gap) + 12, yy - 2]], { w: 13, head: 0.02, start: 0.9, tail: 0.12, tip: 0.5, dry: 0.15, a: 0.8, ta: 0, tb: 1.1, seed: sd, halo: 0.3, bristles: 5 });
+      cords.stroke([[sx0 - 12, yy + 6], [sx0 + N * (sw + gap) * 0.5, yy + 10], [sx0 + N * (sw + gap) + 6, yy + 4]], { w: 6, tail: 0.2, tip: 0.6, dry: 0.4, a: 0.5, ta: 0.1, tb: 1.1, seed: sd + 9, halo: 0.1, bristles: 3 });
+    }
+    layers.push(cords);
+    // text columns (right to left): the chapter's three pictures, simplified brush forms
+    const cols = ["合抱之木生于毫末", "九层之台起于累土", "千里之行始于足下", "为者败之执者失之"];
+    cols.forEach((s, k) => { const slip = 6 - k, cx = sx0 + slip * (sw + gap) + sw / 2; layers.push(A.textLayer("col" + k, 1, { str: s, font: "66px InkBrush", size: 66, lineH: 84, x: cx, y: sy0 + 52, vertical: true, t0: t0 + 1.35 + k * 0.8, dur: 1.0, order: 7, dry: 0.5 })); });
+    layers.push(A.textLayer("title", 1, { str: "道德经", font: "100px InkBrush", size: 100, lineH: 124, x: sx0 + 7 * (sw + gap) + sw / 2, y: sy0 + 120, vertical: true, t0: t0 + 1.0, dur: 1.1, order: 7, dry: 0.45 }));
+    layers.push(A.textLayer("lab-ttc", 1, { str: "Tao Te Ching", font: "italic 500 62px 'Playfair Display'", size: 62, x: 540 - 190, y: 1272, t0: t0 + 1.15, dur: 1.2, order: 7, dry: 0.15 }));
+    // inkstone, brush and water drop on the table under the caption band
+    const props = new Layer("props", 100, 1560, 900, 330, { shot: 1, span: 2.4, t0: t0 + 2.2, lead: 0.5, haloLead: 1, order: 9, color: A.WASH });
+    const ell = (cx, cy, rx, ry, sd) => Array.from({ length: 28 }, (_, k) => { const an = (k / 28) * 6.2832, nz = 1 + 0.07 * (vnoise(k * 1.7, sd) - 0.5) * 2; return [cx + Math.cos(an) * rx * nz, cy + Math.sin(an) * ry * nz]; });
+    props.wash(ell(310, 1742, 185, 92, 3), { a: 0.42, blur: 6, edge: 0.9, edgeW: 3.5, t: 0 });
+    props.wash(ell(330, 1744, 92, 40, 5), { a: 0.8, blur: 6, edge: 0.3, edgeW: 2, t: 0.3 });
+    props.stroke([[540, 1800], [760, 1760], [950, 1712]], { w: 17, head: 0.04, start: 0.9, tail: 0.15, tip: 0.5, dry: 0.1, a: 0.8, ta: 0, tb: 1.0, seed: 61, halo: 0.2, bristles: 6 });
+    props.stroke([[950, 1712], [1010, 1699], [1052, 1690]], { w: 19, head: 0.05, start: 1, tail: 0.5, tip: 0.1, dry: 0.1, a: 1, ta: 1.0, tb: 1.4, seed: 63, halo: 0.6 });
+    props.timeFn((x, y) => 2.4 * clamp((x - 100) / 900 * 0.9 + (fbm2(x / 50, y / 50, 8, 2) - 0.5) * 0.3, 0, 1));
+    layers.push(props);
+    layers.push(ground(1, t0, 31)); layers.push(clearBand(1, 8, 17));
+    layers.sort((a, b) => a.o.order - b.o.order);
+    const dyn = (c, t) => { const tl = t - t0; for (let k = 0; k < 3; k++) A.bird(c, 90 + tl * 140 + k * 70, 330 + k * 38 - tl * 12, 26 - k * 3, tl * 6 + k * 1.3, 1); };
+    return { layers, cam: (tl) => ({ x: 540, y: 960, zoom: 1 + 0.01 * clamp(tl / 5.4) }), dyn, dynOrder: 10 };
+  }
+
+  // ------------------------------------------------------------------ shot C: a tree you can barely hug, and the tiny sprout it grew from
+  function shotC(C) {
+    const t0 = C.start, layers = [], cut = 3.7;
+    layers.push(...backdrop(2, t0, { seed: 24, base1: 700, base2: 860, h1: 240, h2: 170 }));
+    const pn = A.pine("pine", 2, [560, 1370], 900, 80, t0, 3.5, 5, 52, { trunkW: 84, branches: 6 });
+    pn.o.until = t0 + cut; layers.push(pn);
+    // ground under the tree
+    const gr = new Layer("ground", 100, 1330, 880, 120, { shot: 2, span: 1.8, t0: t0, lead: 0.6, order: 4, color: A.WASH, until: t0 + cut });
+    gr.wash([[110, 1385], [330, 1358], [560, 1350], [800, 1362], [980, 1392], [800, 1422], [330, 1424]], { a: 0.3, blur: 5, edge: 0.6 }); gr.timeFn((x) => 1.8 * clamp((x - 100) / 880, 0, 1)); layers.push(gr);
+    // second beat: the tiny sprout in its patch of earth, with the future tree as a pale ghost above
+    const gh = new Layer("ghost", 120, 380, 840, 1100, { shot: 2, span: 1.6, t0: t0 + cut + 0.1, lead: 0.8, haloLead: 1, order: 5, color: A.WASH });
+    gh.wash([[470, 1330], [500, 900], [520, 520], [575, 480], [610, 900], [650, 1330]], { a: 0.1, blur: 16, edge: 0 }); gh.wash([[250, 640], [560, 540], [880, 640], [840, 760], [560, 700], [290, 770]], { a: 0.1, blur: 16, edge: 0 }); gh.wash([[330, 880], [560, 800], [800, 890], [760, 990], [560, 930], [370, 1000]], { a: 0.09, blur: 16, edge: 0 });
+    gh.timeFn((x, y) => 1.6 * clamp((1330 - y) / 900, 0, 1)); layers.push(gh);
+    const sc = 1.7, X = (p) => [558 + (p[0] - 558) * sc, 1420 + (p[1] - 1420) * sc], P = (a) => a.map(X);
+    const sp = new Layer("sprout", 60, 560, 960, 900, { shot: 2, span: 1.5, t0: t0 + cut - 0.12, order: 6, dry: 0.3 });
+    sp.wash([[200, 1420], [330, 1372], [470, 1356], [600, 1362], [750, 1366], [880, 1392], [800, 1440], [560, 1452], [330, 1446]], { a: 0.3, blur: 5, edge: 0.9, edgeW: 3.2, t: 0.0 });
+    sp.stroke([[250, 1424], [380, 1388], [520, 1374]], { w: 7, tail: 0.5, dry: 0.5, a: 0.5, ta: 0, tb: 0.5, seed: 14, halo: 0.3 }); sp.stroke([[610, 1378], [760, 1392], [860, 1414]], { w: 7, tail: 0.5, dry: 0.5, a: 0.5, ta: 0.1, tb: 0.6, seed: 15, halo: 0.3 });
+    sp.stroke(P([[546, 1356], [552, 1290], [548, 1220], [558, 1160]]), { w: 16 * sc, head: 0.04, start: 0.9, tail: 0.35, tip: 0.3, dry: 0.2, ta: 0, tb: 0.5, seed: 71, halo: 0.5 });
+    for (const [sd, pts] of [[1, [[556, 1170], [600, 1110], [664, 1086], [716, 1104]]], [-1, [[552, 1186], [500, 1124], [436, 1100], [390, 1114]]]]) {
+      sp.stroke(P(pts), { w: 46 * sc, head: 0.2, start: 0.3, tail: 0.5, tip: 0.04, dry: 0.15, a: 0.95, ta: 0.3, tb: 0.9, seed: 80 + sd, halo: 0.7, pool: 0.3 });
+      sp.stroke(P(pts.map((p) => [p[0], p[1] + 2])), { w: 5, head: 0.1, tail: 0.5, dry: 0.2, a: 0.35, ta: 0.5, tb: 1.0, seed: 90 + sd, halo: 0 });
+    }
+    sp.stroke(P([[558, 1160], [560, 1100], [556, 1060]]), { w: 14, head: 0.1, start: 0.6, tail: 0.5, dry: 0.2, ta: 0.3, tb: 0.7, seed: 95, halo: 0.3 }); layers.push(sp);
+    layers.push(ground(2, t0, 62)); layers.push(clearBand(2, 8, 27));
+    layers.sort((a, b) => a.o.order - b.o.order);
+    const dyn = (c, t) => {
+      const tl = t - t0;
+      if (tl <= cut) { for (let k = 0; k < 3; k++) A.bird(c, 80 + tl * 120 + k * 64, 300 + k * 34 - tl * 14, 26 - k * 3, tl * 6 + k * 1.3, 1); }
+      if (tl > cut) return;
+      const open = sm(2.4, 3.2, tl) * (1 - 0.04 * Math.sin(tl * 3));
+      if (tl > 0.02) { const q = sm(0.02, 2.2, tl), hx = lerp(150, 562, q), bob = (1 - Math.abs(q * 2 - 1) ** 0) * 0; c.globalAlpha = sm(0.02, 0.3, tl); A.hugger(c, hx, 1394 - Math.abs(Math.sin(tl * 7)) * 5 * (q < 1 ? 1 : 0), 200, open); c.globalAlpha = 1; }
+    };
+    return { layers, cam: () => ({ x: 540, y: 960, zoom: 1 }), dyn, dynOrder: 6 };
+  }
+
+  // ------------------------------------------------------------------ shot D: a tower of nine storeys from a heap of earth
+  function shotD(C) {
+    const t0 = C.start, layers = [];
+    layers.push(...backdrop(3, t0, { seed: 36, base1: 640, base2: 800, h1: 200, h2: 150 }));
+    const cx = 560, yB = 1300, nT = 9, tierH = 100;
+    const mound = new Layer("mound", cx - 330, yB - 20, 660, 150, { shot: 3, span: 0.8, t0: t0 - 0.05, lead: 0.4, order: 4, color: A.WASH, dry: 0.3 });
+    mound.wash([[cx - 300, yB + 70], [cx - 190, yB + 8], [cx - 90, yB - 12], [cx + 90, yB - 12], [cx + 200, yB + 10], [cx + 310, yB + 72], [cx, yB + 98]], { a: 0.55, blur: 3, edge: 0.9, edgeW: 4.5, t: 0 });
+    mound.stroke([[cx - 280, yB + 60], [cx - 170, yB + 8], [cx - 60, yB - 14]], { w: 7, tail: 0.5, dry: 0.5, a: 0.6, ta: 0, tb: 0.6, seed: 12, halo: 0.3 });
+    mound.stroke([[cx + 60, yB - 14], [cx + 180, yB + 8], [cx + 290, yB + 62]], { w: 7, tail: 0.5, dry: 0.5, a: 0.6, ta: 0.2, tb: 0.8, seed: 13, halo: 0.3 });
+    mound.timeFn((x) => 1.0 * clamp(Math.abs(x - cx) / 330, 0, 1)); layers.push(mound);
+    const nums = "一二三四五六七八九";
+    for (let i = 0; i < nT; i++) {
+      const w = 390 - i * 27, yb = yB - i * tierH, tt = t0 + 0.25 + i * 0.3;
+      layers.push(A.pagodaTier("tier" + i, 3, cx, yb, w, tierH, tt, 0.55, 5 + i * 0.01, 600 + i * 13));
+      layers.push(A.textLayer("n" + i, 3, { str: nums[i], font: "58px InkBrush", size: 58, x: cx - w / 2 - 66, y: yb - 42, vertical: true, t0: tt + 0.3, dur: 0.35, order: 6, dry: 0.3 }));
+    }
+    const sp = new Layer("spire", cx - 60, yB - nT * tierH - 140, 120, 160, { shot: 3, span: 0.8, t0: t0 + 0.25 + nT * 0.3 - 0.1, order: 6 });
+    sp.stroke([[cx, yB - nT * tierH + 10], [cx, yB - nT * tierH - 120]], { w: 9, tail: 0.3, tip: 0.2, dry: 0.2, ta: 0, tb: 0.4, seed: 7, halo: 0.3, straight: true });
+    for (let k = 0; k < 4; k++) sp.stroke([[cx - 20 + k * 2, yB - nT * tierH - 10 - k * 24], [cx + 20 - k * 2, yB - nT * tierH - 10 - k * 24]], { w: 6, tail: 0.3, dry: 0.2, ta: 0.3 + k * 0.08, tb: 0.5 + k * 0.08, seed: 8 + k, halo: 0.2, straight: true });
+    layers.push(sp);
+    layers.push(ground(3, t0, 93)); layers.push(clearBand(3, 8, 37));
+    layers.sort((a, b) => a.o.order - b.o.order);
+    const dyn = (c, t) => {
+      const tl = t - t0;
+      if (tl > 0.3) { c.globalAlpha = sm(0.3, 0.7, tl); A.traveller(c, 330, 1372, 46, 0, 1, { walk: false }); c.globalAlpha = 1; }
+    };
+    return { layers, cam: (tl) => ({ x: 540, y: 960, zoom: 1 }), dyn, dynOrder: 7 };
+  }
+
+  // ------------------------------------------------------------------ shot E: the long road, a slow pan along the scroll
+  function shotE(C) {
+    const t0 = C.start, dur = C.end - C.start, layers = [], PAN = 560;
+    // far ranges move slower than the road (parallax), so the scroll has depth
+    layers.push(A.farRange("e-far1", 4, 560, 860, A.ridge(-20, 1500, 830, [[140, 230, 300], [500, 340, 340], [880, 270, 300], [1250, 380, 320]], { seed: 61, rough: 14 }), 0.14, 12, t0 - 0.2, 1.6, 1, 0.55));
+    layers.push(A.farRange("e-far2", 4, 700, 980, A.ridge(-20, 1500, 960, [[60, 160, 260], [380, 220, 280], [760, 170, 260], [1120, 260, 320]], { seed: 62, rough: 16 }), 0.22, 8, t0 - 0.1, 1.6, 2, 0.75));
+    layers.push(A.mistBand("e-m1", 4, 800, 300, 0.8, 71, 3, 7, 0.7));
+    // the goal: tall pale mountains far to the right, only reached by the pan
+    const goal = A.massif("e-goal", 4, { outline: [[1010, 1120], [1090, 980], [1150, 860], [1210, 720], [1270, 610], [1330, 560], [1390, 610], [1430, 740], [1490, 850], [1570, 940], [1680, 1120]], base: 1140, t0: t0 + 0.3, order: 3.5, seed: 77, span: 3.4, wash: 0.22, rough: 22, dots: 14, shades: [{ pts: [[1330, 570], [1400, 640], [1440, 770], [1500, 880], [1390, 900], [1340, 760]], a: 0.16, t: 1.0 }], clusters: [{ x: 1320, y: 760, rx: 110, ry: 150, n: 60, w: 5, len: 30, a: 0.34 }], ridgeStrokes: (top) => [{ pts: top.filter((p, i2) => i2 % 4 === 0), o: { w: 10, ta: 0, tb: 1.2, dry: 0.7, a: 0.55 } }] });
+    goal.forEach((L) => { L.o.par = 0.9; }); layers.push(...goal);
+    // a nearer hill with the first stretch of road on it
+    layers.push(...A.massif("e-hill", 4, { outline: [[-60, 1330], [20, 1230], [120, 1150], [230, 1100], [360, 1090], [480, 1140], [580, 1220], [660, 1330]], base: 1335, t0: t0 + 0.2, order: 4.2, seed: 29, span: 2.6, wash: 0.26, rough: 16, dots: 12, shades: [], clusters: [{ x: 280, y: 1190, rx: 190, ry: 80, n: 40, w: 5, len: 26, a: 0.4 }], ridgeStrokes: [] }));
+    layers.push(A.mistBand("e-m2", 4, 1000, 300, 0.85, 72, 4.6, 6, 0.9));
+    // the road: a pale brush stroke that winds back and forth and thins toward the horizon
+    const road = [[-80, 1296], [150, 1284], [380, 1262], [560, 1226], [700, 1180], [820, 1140], [960, 1090], [1100, 1040], [1260, 990], [1420, 944], [1560, 910], [1700, 884]];
+    const rd = new Layer("road", -140, 800, 1900, 560, { shot: 4, span: 1.8, t0: t0 - 0.1, lead: 0.05, dry: 0.7, order: 6 });
+    rd.stroke(road, { w: 44, head: 0.03, start: 0.8, tail: 0.75, tip: 0.04, dry: 0.7, a: 0.5, ta: 0, tb: 0.8, seed: 91, halo: 0.7, wob: 0.15, ds: 3 });
+    rd.stroke(road.map((p) => [p[0], p[1] - 14]), { w: 9, head: 0.03, tail: 0.8, tip: 0.03, dry: 0.8, a: 0.6, ta: 0.1, tb: 0.9, seed: 92, halo: 0.2, ds: 3 });
+    layers.push(rd);
+    // pines along the way, smaller as the road recedes
+    for (const [bx, by, h, sd, ln, tw] of [[300, 1290, 330, 96, 90, 26], [760, 1000, 220, 103, -50, 17], [1030, 960, 150, 109, 30, 12], [1250, 925, 110, 113, -20, 9], [1560, 890, 80, 117, 15, 7]]) { layers.push(A.pine("e-pine" + sd, 4, [bx, by], h, ln, t0 - 0.1 + (bx - 300) / 2500, 1.0, 5.6, sd, { trunkW: tw, branches: 4 })); }
+    layers.push(ground(4, t0, 140)); layers.push(A.mistBand("e-band", 4, 1330, 280, 0.97, 73, 7, 4, 1));
+    layers.sort((a, b) => a.o.order - b.o.order);
+    const camX = (tl) => 540 + PAN * (0.5 - 0.5 * Math.cos(Math.PI * clamp(tl / dur)));
+    const dyn = (c, t) => {
+      const tl = t - t0, s = lerp(0.05, 0.5, clamp((tl - 0.05) / (dur - 0.2))), p = pathAt(road, s), Hh = lerp(330, 115, s / 0.5);
+      A.traveller(c, p.x, p.y + 6, Hh, tl * 1.1, p.dx >= 0 ? 1 : -1);
+      for (let k = 0; k < 3; k++) A.bird(c, 760 + k * 64 + tl * 26, 420 + k * 30 - k * k * 6, 19 - k * 2, tl * 6 + k, 1);
+    };
+    return { layers, cam: (tl) => ({ x: camX(tl), y: 960, zoom: 1 }), dyn, dynOrder: 7 };
+  }
+
+  // ------------------------------------------------------------------ shot F: the Chinese mile is shorter, and the original says feet
+  function shotF(C) {
+    const t0 = C.start, layers = [], cut = 3.15;
+    layers.push(...backdrop(5, t0, { seed: 48, base1: 560, base2: 720, h1: 190, h2: 150, a1: 0.12, a2: 0.17 }));
+    // beat 1: two lengths, drawn to scale (modern li about 0.31 of a mile)
+    const rl = new Layer("ruler", 100, 600, 900, 620, { shot: 5, span: 2.6, t0: t0 - 0.1, order: 5, dry: 0.25, until: t0 + cut });
+    rl.wash([[120, 700], [970, 705], [970, 825], [120, 820]], { a: 0.07, blur: 10, edge: 0, t: 0.6 }); rl.wash([[120, 890], [400, 892], [400, 1040], [120, 1038]], { a: 0.08, blur: 10, edge: 0, t: 0.1 });
+    rl.stroke([[130, 760], [545, 757], [960, 762]], { w: 44, head: 0.02, start: 0.9, tail: 0.1, tip: 0.6, dry: 0.3, ta: 0.5, tb: 1.4, seed: 3, halo: 0.6, bristles: 12 });
+    rl.stroke([[130, 970], [258, 968], [387, 971]], { w: 44, head: 0.02, start: 0.9, tail: 0.1, tip: 0.6, dry: 0.3, ta: 0.0, tb: 0.5, seed: 4, halo: 0.6, bristles: 12 });
+    for (const [x, y, tt] of [[130, 760, 0.5], [387, 760, 0.8], [644, 760, 1.0], [901, 760, 1.2], [960, 762, 1.4], [130, 970, 0.0], [387, 971, 0.5]]) rl.stroke([[x, y - 38], [x, y + 38]], { w: 8, tail: 0.1, tip: 0.8, dry: 0.1, ta: tt, tb: tt + 0.2, seed: x + y, halo: 0.3, straight: true });
+    for (const [x0, x1, ta, tb, sd] of [[387, 644, 1.0, 1.5, 21], [644, 901, 1.7, 2.2, 22], [901, 960, 2.4, 2.6, 23]]) {
+      rl.stroke([[x0 + 4, 971], [(x0 + x1) / 2, 970], [x1, 972]], { w: 44, head: 0.02, start: 0.9, tail: 0.1, tip: 0.6, dry: 0.3, ta: ta, tb: tb, seed: sd, halo: 0.6, bristles: 12 });
+      rl.stroke([[x1, 932], [x1, 1008]], { w: 8, tail: 0.1, tip: 0.8, dry: 0.1, ta: tb, tb: tb + 0.2, seed: sd + 9, halo: 0.3, straight: true });
+    }
+    layers.push(rl);
+    layers.push(A.textLayer("lab-mile", 5, { str: "a mile", font: "italic 500 66px 'Playfair Display'", size: 66, x: 130, y: 690, t0: t0 + 1.0, dur: 0.8, order: 6, dry: 0.1, until: t0 + cut }));
+    layers.push(A.textLayer("lab-li", 5, { str: "a Chinese mile", font: "italic 500 66px 'Playfair Display'", size: 66, x: 130, y: 900, t0: t0 + 0.1, dur: 0.9, order: 6, dry: 0.1, until: t0 + cut }));
+    // beat 2: one pair of feet, the two characters for "beneath the feet", the literal words and the loose rendering
+    const T2 = t0 + cut;
+    layers.push(A.textLayer("zuxia", 5, { str: "足下", font: "300px InkBrush", size: 300, lineH: 330, x: 850, y: 300, vertical: true, t0: T2 + 0.5, dur: 1.5, order: 6, dry: 0.5 }));
+    layers.push(A.textLayer("lab-feet", 5, { str: "beneath the feet", font: "italic 500 62px 'Playfair Display'", size: 62, x: 560, y: 1060, t0: T2 + 0.75, dur: 1.0, order: 6, dry: 0.1 }));
+    layers.push(A.textLayer("lab-step", 5, { str: "a single step", font: "italic 500 62px 'Playfair Display'", size: 62, x: 560, y: 1170, t0: T2 + 1.75, dur: 0.9, order: 6, dry: 0.1 }));
+    const strike = new Layer("strike", 520, 1100, 520, 110, { shot: 5, span: 0.5, t0: T2 + 2.75, order: 7, dry: 0.3 });
+    strike.stroke([[540, 1150], [790, 1136], [1030, 1146]], { w: 12, head: 0.02, start: 0.9, tail: 0.15, tip: 0.5, dry: 0.3, ta: 0, tb: 0.45, seed: 9, halo: 0.5, bristles: 6 }); layers.push(strike);
+    layers.push(ground(5, t0, 155)); layers.push(clearBand(5, 8, 57));
+    layers.sort((a, b) => a.o.order - b.o.order);
+    const dyn = (c, t) => {
+      const tl = t - t0;
+      const ul = (x, y, w, t) => { const q = sm(0, 1.6, t); if (q <= 0) return; c.save(); c.strokeStyle = '#26262a'; c.globalAlpha = 0.4; c.lineCap = 'round'; c.lineWidth = 5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + w * q * 0.5, y + 4, x + w * q, y - 1); c.stroke(); c.restore(); };
+      if (tl > 1.0 && tl < cut) ul(130, 706, 330, tl - 1.8); if (tl > 0.1 && tl < cut) ul(130, 916, 560, tl - 1.0);
+      if (tl > cut + 0.75) ul(560, 1076, 470, tl - cut - 1.75);
+      if (tl < cut + 0.15) { if (tl > 0.5) { const q0 = clamp((tl - 0.5) / (cut - 0.4)); c.globalAlpha = sm(0.5, 0.9, tl); A.traveller(c, lerp(150, 900, q0), 1330, 330, tl * 1.3, 1); c.globalAlpha = 1; } return; }
+      const q = tl - cut;
+      // the walker, large: one calm step every 1.2 s, rooted to the stones
+      c.globalAlpha = sm(0, 0.35, q - 0.15); A.traveller(c, 320, 1292, 760, q * 0.8 + 0.05, 1); c.globalAlpha = 1;
+    };
+    return { layers, cam: () => ({ x: 540, y: 960, zoom: 1 }), dyn, dynOrder: 7 };
+  }
+
+  // ------------------------------------------------------------------ shot G: the saying, brushed in full, with the seal
+  function shotG(C) {
+    const t0 = C.start, layers = [];
+    layers.push(...backdrop(6, t0, { seed: 66, base1: 700, base2: 860, h1: 200, h2: 150, a1: 0.13, a2: 0.18 }));
+    layers.push(...A.massif("g-hill", 6, { outline: [[170, 1335], [250, 1250], [350, 1170], [440, 1110], [540, 1080], [640, 1115], [740, 1190], [860, 1262], [1010, 1335]], base: 1338, t0: t0 + 0.1, order: 3.5, seed: 19, span: 3.0, wash: 0.3, rough: 16, dots: 20, shades: [{ pts: [[540, 1085], [640, 1120], [740, 1195], [620, 1250], [560, 1150]], a: 0.2, t: 0.8 }], clusters: [{ x: 460, y: 1190, rx: 150, ry: 80, n: 60, w: 5, len: 30, a: 0.42, t: 0.5 }], ridgeStrokes: (top) => [{ pts: top.filter((p, i) => i % 4 === 0 && p[0] < 640), o: { w: 20, ta: 0, tb: 1.0, dry: 0.7 } }] }));
+    layers.push(A.pine("g-pine", 6, [70, 1345], 520, 110, t0 + 0.1, 2.6, 5, 33, { trunkW: 30, branches: 5 }));
+    layers.push(A.mistBand("g-mist", 6, 1000, 330, 0.9, 67, 6, 5));
+    // the saying, in two brushed columns read right to left; the literal English and its source in the clear sky at the left
+    layers.push(A.textLayer("g-c1", 6, { str: "千里之行", font: "172px InkBrush", size: 172, lineH: 196, x: 950, y: 180, vertical: true, t0: t0 + 0.15, dur: 1.4, order: 7, dry: 0.5 }));
+    layers.push(A.textLayer("g-c2", 6, { str: "始于足下", font: "172px InkBrush", size: 172, lineH: 196, x: 760, y: 180, vertical: true, t0: t0 + 1.0, dur: 1.4, order: 7, dry: 0.5 }));
+    [["A journey of", 330], ["a thousand li", 402], ["begins beneath", 474], ["one's feet.", 546]].forEach((l, k) => layers.push(A.textLayer("g-e" + k, 6, { str: l[0], font: "italic 500 60px 'Playfair Display'", size: 60, x: 70, y: l[1], t0: t0 + 0.7 + k * 0.35, dur: 0.9, order: 7, dry: 0.1 })));
+    layers.push(A.textLayer("g-src", 6, { str: "Laozi, Tao Te Ching, ch. 64", font: "italic 400 52px 'Playfair Display'", size: 52, x: 70, y: 660, t0: t0 + 1.9, dur: 1.0, order: 7, dry: 0.1 }));
+    layers.push(seal(6, 755, 1010, 118, t0 + 2.3, 8, "行"));
+    layers.push(clearBand(6, 6.5, 77));
+    layers.push(A.rock("rk", 6, 880, 1790, 360, 190, t0 + 0.9, 1.4, 9, 83));
+    layers.push(A.reeds("rd", 6, 560, 840, 1900, 230, 10, t0 + 1.2, 1.5, 10, 89));
+    layers.sort((a, b) => a.o.order - b.o.order);
+    const trail = [[130, 1330], [260, 1296], [360, 1250], [450, 1200], [520, 1150], [570, 1105]];
+    const dyn = (c, t) => {
+      const tl = t - t0, s = lerp(0.05, 0.62, clamp(tl / 3.2)), p = pathAt(trail, s);
+      A.traveller(c, p.x, p.y + 4, lerp(150, 120, s), tl * 1.2, 1);
+      for (let k = 0; k < 2; k++) A.bird(c, 260 + tl * 34 + k * 62, 720 - k * 28 - tl * 6, 20 - k * 3, tl * 6.5 + k * 1.1, 1);
+    };
+    return { layers, cam: () => ({ x: 540, y: 960, zoom: 1 }), dyn, dynOrder: 6.4 };
+  }
+
+  G.Shots = { A: shotA, B: shotB, C: shotC, D: shotD, E: shotE, F: shotF, G: shotG };
+})(window);
+
+</script><script>
+// Ink scroll: one WebGL2 compositor over baked ink layers; every frame is a pure function of t.
+(function () {
+  const { clamp, lerp, sm } = CW;
+  const W = vfrey.frame.width, H = vfrey.frame.height, T = vfrey.timing.durationSec, WORDS = vfrey.timing.words;
+  const DRAFT = vfrey.draft === true;
+  const tl = vfrey.timeline(); tl.to({}, { duration: T }, 0);
+
+  // ---------- cues: the first spoken word of every line ----------
+  const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const ST = []; { let idx = 0; for (const line of vfrey.script.lines) { const toks = line.trim().split(/\s+/), first = norm(toks[0]); let i = Math.min(idx, WORDS.length - 1); if (norm(WORDS[i].text) !== first) { let j = Math.max(0, idx - 2); while (j < WORDS.length && norm(WORDS[j].text) !== first) j++; if (j < WORDS.length) i = j; } ST.push(WORDS[i].start); idx = i + toks.length; } }
+  const NL = ST.length; window.__ST = ST;
+  const cueT = (k, off) => (ST[Math.min(k, NL - 1)] || 0) + (off || 0);
+
+  // ---------- captions ----------
+  vfrey.captions("#captions", { style: "plain", font: '"Playfair Display", Georgia, serif', size: 76, color: "#151515", maxWords: 3, maxChars: 17, align: "center" });
+
+  const cv = document.getElementById("gl");
+  const gl = InkGL.init(cv, W, H);
+  const ov = Ink.mk(W, H), ovc = ov.getContext("2d"); // dynamic overlay: figures, birds (screen space)
+  const fonts = [document.fonts.load('italic 500 60px "Playfair Display"'), document.fonts.load('italic 400 60px "Playfair Display"')];
+  if (window.BRUSH_B64) fonts.push(new FontFace("InkBrush", "url(data:font/woff2;base64," + window.BRUSH_B64 + ")").load().then((f) => document.fonts.add(f)));
+  let shots = null, ovTex = null, ready = false;
+
+  const build = Promise.all(fonts).then(() => {
+    const t0 = performance.now();
+    gl.setPaper(Ink.paper(1080, 1920));
+    const starts = [0]; for (let k = 1; k < NL; k++) starts.push(Math.max(starts[k - 1] + 1, cueT(k, -0.08)));
+    shots = [];
+    const names = ["A", "B", "C", "D", "E", "F", "G"];
+    for (let k = 0; k < names.length; k++) {
+      if (!Shots[names[k]]) continue;
+      const C = { start: starts[k], end: k + 1 < starts.length ? starts[k + 1] : T, ST, cueT, T, W, H, k, draft: DRAFT };
+      const S = Shots[names[k]](C); S.start = C.start; S.end = C.end; shots[k] = S;
+      for (const L of S.layers) { if (L.kind === "x") continue; if (L.mistCanvas) { L.tex = gl.fromCanvas(L.mistCanvas, !!L.TW); L.mistCanvas = null; } else L.pack(gl.gl); }
+    }
+    ovTex = gl.fromCanvas(ov, false);
+    window.__built = Math.round(performance.now() - t0);
+    ready = true;
+  });
+  ((window.__vf = window.__vf || {}).buildReady = window.__vf.buildReady || {}).ink = build;
+
+  const ovLayer = { x0: 0, y0: 0, w: W, h: H, tex: null, o: { kind: "overlay", color: [0.07, 0.07, 0.08], par: 1, t0: 0, lead: 0, lag: 0, haloLead: 1, wet: 0, dry: 0, alpha: 1 }, span: 1 };
+  const HOME = { x: 540, y: 960, zoom: 1 };
+
+  function draw(t) {
+    if (!ready) return;
+    let k = 0; for (let i = 0; i < shots.length; i++) if (shots[i] && t >= shots[i].start - 1e-4) k = i;
+    const S = shots[k]; if (!S) return;
+    const cam = S.cam(t - S.start, t);
+    gl.begin([(cam.x - 540), (cam.y - 960)]);
+    const drawLayers = (front) => {
+      for (const L of S.layers) {
+        if ((L.o.order >= (S.dynOrder === undefined ? 1e9 : S.dynOrder)) !== front) continue;
+        if (t < L.o.t0 - 0.03 || (L.o.until !== undefined && t >= L.o.until)) continue;
+        if (L.o.kind === 'stamp') { const q = clamp((t - L.o.t0) / 0.16); gl.draw(L, cam, t, { scale: lerp(1.1, 1, q), alpha: q }); continue; }
+        if (L.TW) { const off = (t - S.start) * L.speed, m = ((off % L.TW) + L.TW) % L.TW; gl.draw(L, cam, t, { offX: m - L.TW }); gl.draw(L, cam, t, { offX: m }); gl.draw(L, cam, t, { offX: m - 2 * L.TW }); }
+        else gl.draw(L, cam, t, {});
+      }
+    };
+    drawLayers(false);
+    if (S.dyn) {
+      ovc.setTransform(1, 0, 0, 1, 0, 0); ovc.clearRect(0, 0, W, H);
+      ovc.setTransform(cam.zoom, 0, 0, cam.zoom, W / 2 - cam.x * cam.zoom, H / 2 - cam.y * cam.zoom);
+      S.dyn(ovc, t, cam);
+      ovc.setTransform(1, 0, 0, 1, 0, 0);
+      gl.updateCanvas(ovTex, ov); ovLayer.tex = ovTex; gl.draw(ovLayer, HOME, t, {});
+    }
+    drawLayers(true);
+    if (S.post) S.post(t);
+  }
+  window.__draw = draw;
+  vfrey.onFrame((t) => draw(t));
+})();
+
+</script>
+</body></html>

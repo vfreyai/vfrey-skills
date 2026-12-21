@@ -1,0 +1,21 @@
+{
+ "title": "Heracles and the Cretan bull",
+ "hook": "Heracles had twelve labours.",
+ "lines": [
+  "Heracles had twelve labours.",
+  "The seventh was a wild bull.",
+  "King Minos said, catch it yourself.",
+  "So Heracles caught the bull bare handed."
+ ],
+ "hashtags": [
+  "#mythology",
+  "#heracles"
+ ],
+ "lineGap": 0.3,
+ "voice": "kokoro:bm_george",
+ "voiceSpeed": 0.92,
+ "credit": "Retold from Apollodorus, Library 2.5.7 (Frazer, Loeb, 1921).",
+ "captions": {
+  "position": "bottom"
+ }
+}

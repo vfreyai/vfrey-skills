@@ -26,11 +26,11 @@ export const DOWNLOAD_BASE = "https://github.com/vfreyai/vfrey-skills/releases/l
 
 /** The themed bundles: every style appears in exactly one. Slugs are the folder name without `vfrey-style-`. */
 export const BUNDLES = [
-  { theme: "illustrated", title: "Illustrated", blurb: "Drawn, painted and cut-paper looks.", styles: ["flat-2d", "storybook", "paper-cutout", "comic-halftone", "whiteboard-sketch", "one-line", "soft-gradient"] },
-  { theme: "3d", title: "3D and worlds", blurb: "Cameras that fly through lit objects, toy worlds and maps.", styles: ["real-3d", "low-poly", "isometric", "map-documentary", "parallax-25d"] },
-  { theme: "data", title: "Data and explainers", blurb: "Charts, screens, drafting sheets and big moving words.", styles: ["data-story", "screen-demo", "blueprint", "terminal", "kinetic-type"] },
+  { theme: "illustrated", title: "Illustrated", blurb: "Drawn, painted and cut-paper looks.", styles: ["flat-2d", "storybook", "paper-cutout", "comic-halftone", "whiteboard-sketch", "one-line", "soft-gradient", "carved-tide", "foil-pull", "ink-scroll", "late-hours", "parchment-war", "sunlit-deep", "text-story", "velvet-deck"] },
+  { theme: "3d", title: "3D and worlds", blurb: "Cameras that fly through lit objects, toy worlds and maps.", styles: ["real-3d", "low-poly", "isometric", "map-documentary", "parallax-25d", "amphora", "block-fable", "bubble-wrap", "cave-wall", "glass-fruit", "gravity-well", "prism-scales", "sand-strata"] },
+  { theme: "data", title: "Data and explainers", blurb: "Charts, screens, drafting sheets and big moving words.", styles: ["data-story", "screen-demo", "blueprint", "terminal", "kinetic-type", "canopy-scan", "scale-ladder"] },
   { theme: "social", title: "Posts and footage", blurb: "Reddit and Threads posts, and your own footage.", styles: ["post-comments", "footage-split"] },
-  { theme: "retro", title: "Retro and moody", blurb: "Pixels, neon, old newsprint and dark mystery.", styles: ["pixel-art", "neon-synthwave", "vintage-newspaper", "noir"] },
+  { theme: "retro", title: "Retro and moody", blurb: "Pixels, neon, old newsprint and dark mystery.", styles: ["pixel-art", "neon-synthwave", "vintage-newspaper", "noir", "cold-case", "found-tape"] },
 ];
 
 const fixedTime = 0; // 00:00:00

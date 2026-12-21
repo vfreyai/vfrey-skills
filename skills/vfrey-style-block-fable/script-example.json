@@ -1,0 +1,33 @@
+{
+ "title": "The town that paid in gold",
+ "hook": "In this town, the mayor pays everyone in gold.",
+ "lines": [
+  "In this town, the mayor pays everyone in gold.",
+  "Mind the street: one cubic meter of gold weighs about 19 tonnes.",
+  "On pay day the street fills, and the buses stay home.",
+  "Nobody minds, because gold never rusts.",
+  "No bakery oven can melt it: gold melts at 1,064 degrees Celsius.",
+  "So the mayor sends for all the gold ever mined.",
+  "It arrives as one cube, about 22.5 meters per side.",
+  "It fits the town square, with room to spare.",
+  "In this town, all the world's gold fits in one square."
+ ],
+ "hashtags": [
+  "#gold",
+  "#fable",
+  "#sciencefacts"
+ ],
+ "lineGap": 0.7,
+ "voice": "kokoro:bm_fable",
+ "credit": "Facts: World Gold Council, Gold Market Primer (fetched 2026-12-15): above-ground gold fits a cube of roughly 22.5 m per side. RSC Periodic Table, gold: melting point 1064.18 C, density 19.3 g/cm3, chemically unreactive, does not corrode.",
+ "captions": {
+  "position": "bottom"
+ },
+ "music": {
+  "file": "music/bf-bed.wav",
+  "source": "generated:make-bed.py (pure python synth)",
+  "volume": -15,
+  "duck": false,
+  "start": 0
+ }
+}

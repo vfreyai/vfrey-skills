@@ -19,7 +19,7 @@ For a list of videos with dates:
 Two channels (a TikTok one and an Instagram one) are two setups. Do not put them in the same project with a shared `vfrey.json`: its engine, shape, voice and style would be shared too, and the second channel gets the first one's defaults.
 
 1. **One channel is one project** (`npm create vfrey@latest <dir>`). If the person wants one folder anyway, **one series per channel**: `npx vfrey desk series create --id <channel> --account <id> --niche "<theme>" --engine <id> --aspect 4:5 --fps 24`, created before the first video, with `--series <id>` on its videos.
-2. Per channel set the engine (`vfrey-render`, or `pictures` for the person's own photos and footage) and shape in the desk or `desk series update`; they win over run flags. Note the caption position and style line in its `AGENTS.md`.
+2. Per channel set the engine (`vfrey-render`, or `pictures` for the person's own photos and footage) and shape in the desk or `desk series update`; they win over run flags. `--length 20-30` (6 to 180 s) sets the series' video length. Note the caption position and style line in its `AGENTS.md`.
 3. `npx vfrey engine list` checks each engine; look at one video per channel before making the rest.
 
 ## The series kit

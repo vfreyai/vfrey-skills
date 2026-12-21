@@ -1,0 +1,22 @@
+{
+ "title": "Lascaux and four teenagers",
+ "hook": "On 12 September 1940, four teenagers and a dog found a cave.",
+ "lines": [
+  "On 12 September 1940, four teenagers and a dog found a cave.",
+  "It was Lascaux, in France.",
+  "Its painted bison are about 17,000 years old.",
+  "Researchers still debate the exact age."
+ ],
+ "hashtags": [
+  "#lascaux",
+  "#teenagers",
+  "#dordogne"
+ ],
+ "lineGap": 0.3,
+ "voice": "kokoro:bm_george",
+ "voiceSpeed": 1.12,
+ "credit": "Sources: French Ministry of Culture, Chauvet-Pont d'Arc cave site; Quiles et al. 2016; Sadier et al. 2012; Azéma and Rivère 2012.",
+ "captions": {
+  "position": "bottom"
+ }
+}
