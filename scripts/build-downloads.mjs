@@ -16,9 +16,9 @@ export const CORE_SKILL = "vfrey";
 export const STYLE_PREFIX = "vfrey-style-";
 /**
  * Skills the vfrey skill names and that ship beside it in the export (release 4): the camera rig and motion grade (vfrey-motion) and baked
- * physics (vfrey-physics). They go wherever the vfrey skill goes (vfrey-complete.zip), so its references never point nowhere.
+ * physics (vfrey-physics) and the words (vfrey-script). They go wherever the vfrey skill goes (vfrey-complete.zip), so its references never point nowhere.
  */
-export const COMPANION_SKILLS = ["vfrey-motion", "vfrey-physics"];
+export const COMPANION_SKILLS = ["vfrey-motion", "vfrey-physics", "vfrey-script", "vfrey-post", "vfrey-series", "vfrey-growth"];
 /** Style skills that exist in skills/ but are not published yet. Remove a slug here to export it (the README, zips, GIFs and manifest follow). */
 export const UNPUBLISHED_STYLES = [];
 /** The stable download address of the newest release. GitHub's `latest` skips pre-releases, so the release itself must not be one. */
@@ -137,7 +137,7 @@ export function planFor(slugs) {
   for (const slug of known) if (!slugs.includes(slug)) throw new Error(`bundle names a style that is not exported: ${slug}`);
   const style = (slug) => `${STYLE_PREFIX}${slug}`;
   return [
-    { file: "vfrey-complete.zip", title: "Complete", blurb: `The vfrey skill (with vfrey-motion and vfrey-physics) and all ${slugs.length} styles.`, skills: [CORE_SKILL, ...COMPANION_SKILLS, ...slugs.map(style)] },
+    { file: "vfrey-complete.zip", title: "Complete", blurb: `The vfrey skill (with vfrey-motion, vfrey-physics, vfrey-script, vfrey-post, vfrey-series and vfrey-growth) and all ${slugs.length} styles.`, skills: [CORE_SKILL, ...COMPANION_SKILLS, ...slugs.map(style)] },
     { file: "vfrey-styles-all.zip", title: "All styles", blurb: `All ${slugs.length} styles, without the vfrey skill.`, skills: slugs.map(style) },
     ...BUNDLES.map((b) => ({ file: `vfrey-bundle-${b.theme}.zip`, title: b.title, blurb: `${b.blurb} ${b.styles.length} styles.`, skills: b.styles.map(style) })),
     ...slugs.map((slug) => ({ file: `${style(slug)}.zip`, title: slug, blurb: `The ${slug} style alone.`, skills: [style(slug)] })),

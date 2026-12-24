@@ -3,7 +3,7 @@
 <!-- Cold Case (vfrey-style-cold-case): a case file told over one lit, painted storm seascape. A drawn, detailed object sits among the waves in rain and mist;
      clues are circled and typed in monospace; one lightning flash and a red ink stamp close it. -->
 <!-- vfrey-demo (vfrey-style-cold-case): the example film's own words and numbers. Replace every one with words and figures from your script, or remove it, before you render: vfrey rejects a video that still shows one and lists them all.
-     ["ABCDEFGH", "JetBrains Mono", "AZORES / PORTUGAL", "MARY CELESTE / 1872", "25 NOV 1872", "EMPTY", "INTACT", "SEAWORTHY", "GONE", "MISSING", "SHIP'S LOG", "UNSOLVED", "OFF SANTA MARIA", "Google Sans Flex", ", fill: k % 2 ?", "M-170,-86 Q40,-80 302,-102 L350,-108", "M-308,-112 L-170,-112 L-170,-86", ", fill, stroke:", "BOUND FOR GENOA", "NEW YORK", "GENOA", "ATLANTIC", "BRIGANTINE MARY CELESTE", "ABOARD -", "FAMILY", "CREW", "L860,1420 L-140,1420 Z", "M-70,-30 L-150,-70 M0,70 L60,-82", "LAST LOG", "FOUND"] -->
+     ["AZORES / PORTUGAL", "AZORES", "PORTUGAL", "MARY CELESTE / 1872", "25 NOV 1872", "EMPTY", "INTACT", "SEAWORTHY", "GONE", "MISSING", "SHIP'S LOG", "UNSOLVED", "OFF SANTA MARIA", "BOUND FOR GENOA", "NEW YORK", "GENOA", "ATLANTIC", "BRIGANTINE MARY CELESTE", "ABOARD -", "FAMILY", "CREW", "LAST LOG", "FOUND"] -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -494,7 +494,8 @@
         };
         return upd;
       }
-      const tEnd = (c) => (c.until[0] === "shot" ? shotOf[shotFor(c.until[1])].t1 + c.until[2] : EV[c.until[1]] + c.until[2]);
+      // a shorter script has fewer shots and cue words: a clue whose end is missing stays to the end of the film
+      const tEnd = (c) => { const s = c.until[0] === "shot" ? shotOf[shotFor(c.until[1])] : null, e = c.until[0] === "shot" ? (s ? s.t1 : null) : EV[c.until[1]]; return e == null ? END : e + c.until[2]; };
 
       // ------------------------------------------------------------ scenes: one per shot, each with its own camera move and parallax layers (screen space)
       const scn = document.getElementById("scn"), SCENES = {}, SU = [];
@@ -726,6 +727,7 @@
       const VIG = el(scn, "rect", { x: 0, y: 0, width: 720, height: 1280, fill: "url(#gVig)", display: "none" });
       // clues: the ship clue lives in the world, the others on their scene's layer
       CFG.clues.forEach((c) => {
+        if (EV[c.at] == null) return;
         const base = { t0: EV[c.at], t1: tEnd(c), label: c.label, lp: c.lp, seed: c.seed, col: c.col };
         if (!c.scene) { SU.push({ S: { t0: 0, t1: shotOf.A ? shotOf.A.t1 : END }, fn: buildClue(hud, base, (t) => { const q = shipPt(c.a[0], c.a[1], t), p = proj(q[0], q[1], t); return [p[0], p[1], c.a[2] * p[2]]; }) }); return; }
         const S = SCENES[c.scene]; if (!S) return; const parent = c.layer === "ui" || !S.mid ? S.layers[S.layers.length - 1].g : S.mid;

@@ -228,9 +228,7 @@
     "text": "2,144",
     "unit": "km\u00b2",
     "word": "^2,144",
-    "size": 130,
-    "count": 2144,
-    "dur": 2.7
+    "size": 130
    },
    "cams": [
     {
@@ -326,9 +324,7 @@
     "text": "61,480",
     "unit": "structures",
     "word": "^61,480",
-    "size": 130,
-    "count": 61480,
-    "dur": 2.6
+    "size": 130
    },
    "cams": [
     {

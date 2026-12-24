@@ -39,7 +39,7 @@ You make the pictures; vfrey adds motion, timing to the voice, captions, covers,
 - `text`: a string or `{ "text", "position": "top|middle|bottom" }`, a title or label up to 120 characters, in the safe area; dropped on beats under 0.8 s.
 - `fit`: `cover` (default) or `contain` (whole picture over a blurred copy; wide pictures in a tall frame).
 - `keepAudio` (clips, default off). `start`: seconds into the clip. A short clip is slowed (at most 10 %), then holds its last frame with a warning.
-- `character`: a series kit character (`"mia"`); generate from the kit's style line with the character's sheet as reference and say so in `source` (`"generated:grok-imagine (style.md, sheet mia)"`), or the run warns `media.character`.
+- `character`: a series kit character (`"mia"`); generate from the Image prompt line of the kit's STYLE.md with the character's sheet as reference and say so in `source` (`"generated:grok-imagine (STYLE.md, sheet mia)"`), or the run warns `media.character`.
 - `cover`: `true` on the shot the covers use (default: the shot at the hook).
 
 ## Motion, size, checks

@@ -23,7 +23,7 @@ Needs three.js and esbuild installed once (network; ask first) and a GPU. Script
 
 ## Plan before coding
 1. One shot per line, each with its own window of world and its subject plainly on screen on the first voiced word.
-2. Numerals on screen only where the voice says them (HUD counts up while the word is spoken).
+2. Numerals on screen only where the voice says them (the HUD shows the spoken figure whole on its word, no count-up).
 3. A true, sourced story. A model of a site is a model: say so in the notes.
 4. Every frame is a pure function of `t` (`vfrey.onFrame`); seeded noise only, no `Math.random`.
 
@@ -39,7 +39,7 @@ Signature traits (each checkable on one frame):
 6. Ground and buildings appear only after the line passes (size from 0.4 to 1).
 7. Edge boost on building rims (1.7x) so tiers and walls read from above.
 8. Labels: dark pills, 3 px `#7AD85A` outline, 56 css px (37 at 720), yellow stem and ring pinned to the 3D point.
-9. HUD box (number `#F2D23A`, 700, up to 130 css px, unit `#F2F6F0`) top centre, counting up on the spoken word.
+9. HUD box (number `#F2D23A`, 700, up to 130 css px, unit `#F2F6F0`) top centre, showing the spoken figure whole on its word.
 10. Caption plate `#0A2A26`, Google Sans Flex 80 css px (53 at 720), spoken word `#F2D23A`.
 11. Dark teal background `#0C2A26` to `#06110F` with a 0.62 vignette; no bloom pass, no grain.
 12. Hard cuts between resting cameras; the scan moves, the camera drifts under 2 percent.
@@ -83,7 +83,7 @@ TOP (hook, houses)      OBLIQUE (reveal, palace)   RAKING (causeway)     SCHEMAT
 Also RING (fort, el 27, az -90) and CITY (radial scan, el 38, dist 1250).
 
 ## 7. Motion
-Smooth, every frame a function of t. Scan `dur` 3 to 3.8 s, `smoothstep` start. Canopy dissolve 1.1 s; HUD count 2.6 to 2.7 s ease-out; label in 0.25 s; camera creep 1.8 percent over the shot; city ring pulses every 1.6 s. The camera never zooms back and forth (zoom reversals 0). Dead run under 1.4 s, no end hold.
+Smooth, every frame a function of t. Scan `dur` 3 to 3.8 s, `smoothstep` start. Canopy dissolve 1.1 s; HUD figure in 0.3 s (fade and rise, no count-up); label in 0.25 s; camera creep 1.8 percent over the shot; city ring pulses every 1.6 s. The camera never zooms back and forth (zoom reversals 0). Dead run under 1.4 s, no end hold.
 
 ## 8. Transitions
 Hard cut on the line start (shot starts 0.3 s before voice). Allowed: hard cut; the scan band itself wiping the next window (mode 1 strips, mode 2 radial). Forbidden: dissolves, zooms, whip pans, fades between shots.
@@ -96,9 +96,9 @@ Low fifth drone (A1/E2 with slow swells), an air layer (filtered noise), sparse 
 |---|---|---|---|---|
 | 1 hook | TOP, core window | el 89, dist 1380 | line 140 deg, 3.5 s | canopy stripped to a plaza and pyramids |
 | 2 | SCHEMATIC plane | az 90 el 27 | line, swath 34 m | plane, year HUD, hidden temple label |
-| 3 | SCHEMATIC region | el 60 dist 25000 | 6 strips | survey block count-up |
+| 3 | SCHEMATIC region | el 60 dist 25000 | 6 strips | survey block figure |
 | 4 | OBLIQUE reveal | el 34 then 25 | line, 3 s | three labels on the spoken words |
-| 5 | TOP then OBLIQUE | el 89 then 30 | line | HUD count, house mounds, palace |
+| 5 | TOP then OBLIQUE | el 89 then 30 | line | HUD figure, house mounds, palace |
 | 6 | RAKING causeway | el 7 | line | two labels, rays over horizon |
 | 7 | RING fort | el 36 then 27 | line | rampart, ditch |
 | 8 | CITY | el 38 | radial | estimate HUD, ring pulses |

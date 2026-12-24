@@ -1,6 +1,6 @@
 # Scene craft
 
-Read this before you design a scene; it is about the picture (commands are in `../SKILL.md`). Numbers are for 9:16 (1080x1920) and as fractions of the frame, which is the person's choice (`--aspect`, `--size`; `../formats.md`). Never hard-code 1080 or 1920: size the root with `100%`, size type and shapes from `var(--vf-vmin)` (the shorter side; `vfrey.frame.vmin`, `useFrame().vmin`), and keep to the safe areas `vfrey.js` sets (`--vf-safe-top/right/bottom/left`, `--vf-caption-top/bottom`). These are defaults: break one on purpose, knowing which.
+Read this before you design a scene; it is about the picture (commands are in `../SKILL.md`; what vfrey supplies to a scene is section 9). Numbers are for 9:16 (1080x1920) and as fractions of the frame, which is the person's choice (`--aspect`, `--size`; `../formats.md`). Never hard-code 1080 or 1920: size the root with `100%`, size type and shapes from `var(--vf-vmin)` (the shorter side; `vfrey.frame.vmin`, `useFrame().vmin`), and keep to the safe areas `vfrey.js` sets (`--vf-safe-top/right/bottom/left`, `--vf-caption-top/bottom`). These are defaults: break one on purpose, knowing which.
 
 ## 1. Plan before you write HTML
 
@@ -88,14 +88,14 @@ The timeline is `vfrey.timeline()`, one paused GSAP timeline. Cue with `vfrey.on
 - Beats of a second or less: one element. Beats of three to six seconds: a small sequence, with motion inside the beat so it never sits still.
 - Montage of three to five changes, a 0.3 to 0.7 s hold, then the payoff.
 
-Story tips. Tips, not rules: use them when they fit the story, so videos do not all look the same. Open on the payoff image (often the thumbnail); loop the ending to the opening; no "follow for more" unless asked.
+Story tips. Tips, not rules: use them when they fit the story, so videos do not all look the same. Open on the payoff image (often the thumbnail). What the ending says (looping back to the opening, a call to action only when asked) is the `vfrey-script` skill, Ending.
 
 ## 7. Structure that survives a render
 
 - One `#root` that fills the frame (`width: 100%; height: 100%`, `data-composition-id="main"`; vfrey sets `data-width`, `data-height`, `data-fps`), children absolutely positioned, every initial state in CSS (hidden things `opacity: 0`).
 - Build every animation synchronously in the script that calls `vfrey.timeline()`: no `await`, `setTimeout` or `fetch`.
 - Full-frame grain or noise compresses badly: keep it faint (opacity about 0.1) or still. `frames.bitrate` warns when the MP4 is over 12 Mbps at 1080x1920 (scaled for other shapes).
-- Art is inline SVG or SVG files in the scene folder (`<img src="octopus.svg">`) plus `vfrey/assets/`; no remote image, font or script.
+- Draw the art yourself: inline SVG or SVG files in the scene folder (`<img src="octopus.svg">`) plus `vfrey/assets/`; no remote image, font or script.
 - Animate inline SVG on a child of a parent `<g transform>`: tweening a group that has a `transform` attribute throws it to the origin (`scene.svg-transform` warns).
 - Prefix ids by area (`#hero-title`, `#cmp-left`) so selectors do not collide with a block's ids.
 - After the render, checks at a dozen moments fail the run with a Fix naming the element: `frames.root-size`, `frames.off-frame`, `frames.caption-covered`, `frames.caption-contrast` (3:1), `frames.script-words` (skipped with `"captions": "off"`), `frames.starter-text` (a style starter's demo words, which `styles start` prints, or a PLACEHOLDER). A number on screen the script never says fails `frames.numbers`; a count-up is judged on the figure it settles on, not on the 0 it waits on or the steps on its way. `frames.still`: 8 s unchanged fails (5 s warns). `frames.safe-area` warns. Not re-rendered: fix the scene and tick with `--rerender`.
@@ -106,6 +106,17 @@ Story tips. Tips, not rules: use them when they fit the story, so videos do not 
 
 - An empty first frame (`frames.opening` fails under 3% of the frame above the captions differing from the background in the first half second; warns up to 15%), text slides, one entrance for everything, looping decoration in place of meaning. Elements that never leave: the picture fills up with old content. Exit what is done.
 - Render a still per ratio at the hook (`--frame 1`), a line start and the last second, at phone size; after the first full render re-check the real beat times.
+
+## 9. The scene API
+
+What vfrey supplies to a scene and how a scene reads it (the main skill's step 2 points here).
+
+- vfrey supplies in `DIR/vfrey/` (rewritten at render, do not edit): `timing.json`, `voice.wav`, `vfrey.js`, local `gsap.min.js`, `fonts/fonts.css` (Baloo 2 plus Noto faces for the scripts `captions.md` lists; Korean has no bundled face and uses a font already on the computer; Titan One, JetBrains Mono, Google Sans Flex, Playfair Display serif), `brand.json` and `brand.css` (the brand kit; `brand.md`), `assets/` (stick figures `stick-*.svg`, glyphs `glyph-*.svg`).
+- Timing: `vfrey.timing` (HTML) or `useTiming()` (Remotion): `durationSec`, `words[{i,text,start,end,line}]`, `lines[...]`, `beats[...]`, in seconds. `vfrey.frame` / `useFrame()`: `width`, `height`, `fps`, `aspect`, `orientation`, `vmin`, `safe`. The film is voice length plus 0.3 s, 9:16 at 1080x1920 and 30 fps unless the person asks for another shape (`--aspect 16:9`, `--size WxH`, `--fps 24|30|60`); lay out in fractions of the frame, never 1080 or 1920. Place the caption block with `top: var(--vf-caption-at); height: var(--vf-caption-h)` (HTML; `vfrey.captionBox`) or `useCaptionBox()` (Remotion): it follows `captions.position` from the script, else the series (`desk series update --caption-position`), else `vfrey.json` (`"captions": {"position"}`); `--vf-caption-top` and `--vf-caption-bottom` are fixed edges and do not follow it (section 2).
+- HTML: `<link rel="stylesheet" href="vfrey/fonts/fonts.css">`, `<script src="vfrey/gsap.min.js">`, `<script src="vfrey/vfrey.js">`; `const tl = vfrey.timeline()` (the one paused GSAP timeline); `vfrey.captions("#el", {style})` (`style`: `box`, `color`, `underline`, `pop` or `plain`; also `size`, `color`, `highlight`, `highlightText`, `font`, `maxWords`, `align`; the script's `captions` names differ: `captions.md`); `vfrey.at(t, fn)`, `vfrey.onWord(i, fn)`, `vfrey.onLine(i, fn)`, `vfrey.line(i)`. Everything visible must be a function of timeline time (no `Date.now`, no unseeded random).
+- Remotion: `import { useTiming, useScript, useTime, Captions, AtLine } from "@vfrey/scene"`; `export default function Scene()`.
+- **Never type the title (or any line of the script) into the scene.** Read it: `vfrey.script.title` (HTML) or `useScript().title` (Remotion); `vfrey.script` / `useScript()` also hold `hook` and `lines`.
+- The network is blocked while rendering (no CDNs); a scene folder is at most 50 MB. `npx vfrey scene edit scenes/<idea> [--script scripts/<idea>.json]` opens the Scene editor for the person. Its script panel shows the scene's own script (the last run that used the scene, else `scripts/<scene>.json`, else the `--script` file), never the example script; with none it says so and lets the person pick one. While the editor is open it stamps a `data-hf-id` attribute on elements and vfrey takes them out again when it saves; never write `data-hf-id` yourself.
 
 ## 10. Change just this
 
