@@ -189,7 +189,6 @@ function mkLabel(lb) {
 }
 SC.shots.forEach((s) => s.labels.forEach((lb) => { lb.el = mkLabel(lb); lb.el.style.display = "none"; labelEls.push(lb.el); }));
 SC.shots.forEach((s) => { if (s.hud) { const h = document.createElement("div"); h.className = "hudbox"; h.innerHTML = '<div class="hn"></div><div class="hu"></div>'; h.querySelector(".hn").style.fontSize = (s.hud.size || 150) + "px"; h.style.display = "none"; hudEl.appendChild(h); s.hud.el = h; } });
-const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
 // ---------------------------------------------------------------- camera
 function camFor(shot, t) {
@@ -279,7 +278,8 @@ function frame(t) {
   document.querySelectorAll(".hudbox").forEach((h) => { h.style.display = "none"; });
   if (shot.hud && t >= shot.hud.show && t < shot.t1 - 0.02) {
     const h = shot.hud, el = h.el, a2 = clamp((t - h.show) / 0.3); el.style.display = "block"; el.style.opacity = 1 - Math.pow(1 - a2, 3); el.style.transform = "translate(-50%," + (14 * (1 - a2)) + "px)";
-    let txt = h.text; if (h.count) { const u = clamp((t - h.show) / (h.dur || 2.6)); txt = fmt(h.count * (1 - Math.pow(1 - u, 3))); }
+    // the figure the line says, whole from its first frame: a count-up shows numbers the script never says
+    const txt = h.text;
     el.querySelector(".hn").textContent = txt; el.querySelector(".hu").textContent = h.unit || "";
   }
 }

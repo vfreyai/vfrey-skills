@@ -22,6 +22,8 @@ Read this for captions, subtitles, a language other than English, the person's o
 | Script `captions`, `desk series update --caption-*`, the dashboard, `clip make --caption-*` | `style` (script only; the same five names) | `highlight`: `box`, `color`, `line` (a box behind the whole line), `none`, `stroke` (outlined words); it beats `style` and sets the plate | `textColor` (hex; clip flag `--caption-color`) | `highlightColor` (hex; clip flag `--caption-highlight-color`) | `font`: an id, `baloo`, `titan`, `sans`, `serif` or `mono` (faces vfrey supplies, SIL OFL; clip flag `--caption-font`) |
 
   Both also take `size` (px on a 1080 wide frame), `plate` (`none`, `word`, `line`), `plateColor` (hex), `position` (`top`, `middle`, `bottom`) and `offset` (px, positive down). The clip flag for `highlight` is `--caption-style`. In the script, `{ "captions": { "highlight": "stroke", "font": "titan", "highlightColor": "#FFD400" } }` is right and `{ "captions": { "highlight": "#FFD400" } }` is refused (a hex colour there is `highlightColor`). vfrey turns the script look into scene options for you, so a scene that calls `vfrey.captions` follows both.
+- A ready-made look, keywords and emoji: `caption-presets.md`.
+- One or two words at a time needs `--install-whisper` on the tick or render (465 MB, once; ask first) for exact word times; otherwise the voice's timing is used.
 - "Move the captions up", "no captions", another look: change this field and render again. The default template (no scene) ignores it.
 
 ## SRT and VTT

@@ -151,5 +151,5 @@ Final checklist on the 12-frame contact sheet (`ffmpeg -v error -y -i "videos/<f
 
 ## Pitfalls
 
-- Canvas bloom is the render cost (about 5 minutes for a 39 s film, plus a first-run browser download); do not add a fourth pass.
+- Canvas bloom is the render cost (about 5 minutes for a 39 s film); do not add a fourth pass.
 - `tl.call` and a tween's `onUpdate` do not run when the renderer seeks: everything is a function of `draw(t)`, painted from the setter (and `vfrey.onFrame` if you add another loop).

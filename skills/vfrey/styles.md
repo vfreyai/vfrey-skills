@@ -7,6 +7,10 @@
 - `npx vfrey styles list` (`--json`): every style with what it is best for; `*` marks the project default.
 - `npx vfrey styles show <style>` prints its skill; `npx vfrey styles path <style>` prints its folder. `npx vfrey styles start <style> scenes/<idea>` makes a scene that renders as it is and prints the starter's demo text (the words and numbers in its `vfrey-demo` comment): replace each with the script's, or the scene is rejected before rendering.
 
+## Precedence with a series STYLE.md
+
+When rules disagree, the first wins: desk settings, brand.json, the person's STYLE.md sections, the STYLE.md learned block (rules firm, optional variations yours), then the video style skill. STYLE.md beats a style's pacing and structure defaults; a style's hard checks stay. Learning a style from videos: `series-style.md`.
+
 ## Who chooses
 
 The person, in the desk: the project default in Settings (`videoStyle` in `vfrey.json`), a series override on its Kit tab (`desk series update --id <series> --video-style <style|none|default>`; `default` follows the project, `none` is no fixed style on purpose). A series style wins over the project. With none set anywhere, you decide the look. You see the choice on the `Style:` line of `npx vfrey series kit <series>` and of the tick summary, in an agent brief's "Video style" section (`scenes/<idea>/agent/brief.md`), and in `AGENTS.md`.

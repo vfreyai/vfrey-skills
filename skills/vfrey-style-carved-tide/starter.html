@@ -3,7 +3,7 @@
 <!-- STARTER: edit only the CFG block (title, seal, tags, keys, shots) and write one script line per shot. Carved Tide: a folk woodblock print, flat colour blocks on handmade paper.
      One staged shot per script line, kinds in ct-shots.js (CTKINDS: hero, pair, beast, land); figures in ct-art.js, animals in ct-beasts.js, waves and scenery in ct-sea.js, print engine in ct-base.js. -->
 <!-- vfrey-demo (vfrey-style-carved-tide): the example film's own words and numbers. Replace every one with words and figures from your script, or remove it, before you render: vfrey rejects a video that still shows one and lists them all.
-     ["M-8,14 Q-3,20 2,14 M-1,16 Q4,22 9,14", "M-30,-228 L30,-228 L30,-244 L-30,-244 Z", "M-52,-250 L52,-250 L46,-236 L-46,-236 Z", "M-11,-168 L11,-168 L13,-152 L-13,-152 Z", ", indigoL:", ", indigoM:", ", redL:", ", ochreL:", "M-46,-6 L46,-6 L40,34 L-40,34 Z", "M78,-146 L100,-138 L78,-132 Z", "M70,-128 q10,6 6,22 q-12,-4 -14,-18 z", "M108,-262 L114,-292 L128,-262 Z", "M134,-240 q8,-6 14,0 q-6,6 -14,0 Z", "M-52,-22 l-18,-8 l6,14 l-14,10 l22,0 Z", "M-20,-18 L0,-54 L20,-18 Z", "M-15,-42 L0,-72 L15,-42 Z", "M-52,0 L-52,-60 L52,-60 L52,0 Z", "M-70,-58 L-34,-112 L34,-112 L70,-58 Z", "M-14,0 L-14,-38 L14,-38 L14,0 Z", "MỊ NƯƠNG", "HÙNG VƯƠNG", "NINE TUSKS", "NINE SPURS", "NINE RED MANES", ", armR: [24, -104,", "], armL: [24, -104,", "M0,0 L-40,-36 Q0,-62 40,-36 Z", "M-60,60 L780,60 L780,640 L-60,640 Z", "M-60,720 L780,720 L780,1400 L-60,1400 Z", "M120,1400 L248,640 L492,640 L620,1400 Z"] -->
+     ["MỊ NƯƠNG", "HÙNG VƯƠNG", "NINE TUSKS", "NINE SPURS", "NINE RED MANES", "LEGEND"] -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -123,7 +123,8 @@
       const CG = groups || [];
       vfrey.onFrame((t) => {
         const live = CG.some((g) => t >= g.start + 0.02 && t < g.end); plate.style.opacity = live ? 1 : 0;
-        const shot = shotOf(t), p = t - ST[shot], sh = window.CTSHOTS[shot];
+        // a script with more lines than CFG.shots reuses the shots in turn (write one shot per line: a new picture on every line)
+        const shot = shotOf(t), p = t - ST[shot], sh = window.CTSHOTS[shot % window.CTSHOTS.length];
         CT.setReg(shot + 3);
         if (ctx.reset) ctx.reset(); ctx.setTransform(K, 0, 0, K, 0, 0);
         ctx.fillStyle = CT.C.paper; ctx.fillRect(0, 0, 720, 1280);

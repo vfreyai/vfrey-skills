@@ -2,8 +2,8 @@
   "source": "vfreyai/vfrey-skills",
   "skills": {
     "vfrey": {
-      "hash": "cbd52635ab541bd0",
-      "files": 32
+      "hash": "d19354e4369d3613",
+      "files": 31
     },
     "vfrey-motion": {
       "hash": "c8abbb5174907ca9",
@@ -13,12 +13,28 @@
       "hash": "d422f4bee1a254c8",
       "files": 2
     },
+    "vfrey-script": {
+      "hash": "c51db66e349e9caf",
+      "files": 3
+    },
+    "vfrey-post": {
+      "hash": "c36d6de63dc7fb09",
+      "files": 3
+    },
+    "vfrey-series": {
+      "hash": "f412afc0a763fe6a",
+      "files": 3
+    },
+    "vfrey-growth": {
+      "hash": "3fa9aee9db87caa7",
+      "files": 1
+    },
     "vfrey-style-amphora": {
-      "hash": "d5bb47ae0a8835b7",
+      "hash": "7a564b32405d5780",
       "files": 19
     },
     "vfrey-style-block-fable": {
-      "hash": "cd798910fe3b2871",
+      "hash": "366ca7e142fac493",
       "files": 26
     },
     "vfrey-style-blueprint": {
@@ -26,15 +42,15 @@
       "files": 10
     },
     "vfrey-style-bubble-wrap": {
-      "hash": "6377cddd10452818",
+      "hash": "1b3621841f6223f0",
       "files": 20
     },
     "vfrey-style-canopy-scan": {
-      "hash": "c29b59ad25877d4c",
+      "hash": "5f1f1991aafb0476",
       "files": 17
     },
     "vfrey-style-carved-tide": {
-      "hash": "a400732f359184ee",
+      "hash": "5991b8499dc5a8f4",
       "files": 18
     },
     "vfrey-style-cave-wall": {
@@ -42,7 +58,7 @@
       "files": 20
     },
     "vfrey-style-cold-case": {
-      "hash": "5a6034cf99552f10",
+      "hash": "b5e5d67db74b2b4d",
       "files": 15
     },
     "vfrey-style-comic-halftone": {
@@ -58,7 +74,7 @@
       "files": 11
     },
     "vfrey-style-foil-pull": {
-      "hash": "30a336216cb9c84e",
+      "hash": "8b6a675ed6109198",
       "files": 16
     },
     "vfrey-style-footage-split": {
@@ -74,7 +90,7 @@
       "files": 16
     },
     "vfrey-style-gravity-well": {
-      "hash": "2de1c36f68dffc37",
+      "hash": "648cf3e478cb6589",
       "files": 17
     },
     "vfrey-style-ink-scroll": {
@@ -122,7 +138,7 @@
       "files": 12
     },
     "vfrey-style-parchment-war": {
-      "hash": "dd8eb76a35336041",
+      "hash": "ccd2fa9fdac76513",
       "files": 17
     },
     "vfrey-style-pixel-art": {
@@ -134,7 +150,7 @@
       "files": 11
     },
     "vfrey-style-prism-scales": {
-      "hash": "2d6957fef912cc5d",
+      "hash": "6ae461b198d91476",
       "files": 16
     },
     "vfrey-style-real-3d": {
@@ -166,11 +182,11 @@
       "files": 16
     },
     "vfrey-style-terminal": {
-      "hash": "1911c221ee6d2059",
+      "hash": "069c431b700e2180",
       "files": 11
     },
     "vfrey-style-text-story": {
-      "hash": "93009641e8b945d2",
+      "hash": "c71ec6ad77abe814",
       "files": 15
     },
     "vfrey-style-velvet-deck": {

@@ -1,6 +1,6 @@
 # Posting a finished video (push, connect, unpublish)
 
-vfrey posts through the platforms' official APIs, from the person's machine, to accounts they connected. Nothing posts by itself except a **live** series on autopilot. Every post carries the platform's AI label.
+vfrey posts through the platforms' official APIs, from the person's machine, to accounts they connected. Only a **live** series posts by itself, never to TikTok. Every post carries the platform's AI label.
 
 ## What posting needs
 
@@ -32,6 +32,7 @@ Each connected account lives once in the accounts bank, many per platform; a ser
 - **Questions first (exit 2, a `?` line):** the first push asks description and cover: pass `--description auto` or `--description-text "their words"`, and `--thumbnail same`, `--thumbnail generate` or `--thumbnail-file <image>`.
 - Visibility: YouTube is private unless `--unlisted` (anyone with the link can watch) or `--public`. Instagram and Facebook posts are always public (`--private` and `--unlisted` are refused for them; so is `--unlisted` for TikTok), so say that before asking for a yes.
 - **TikTok's own questions.** `push --to tiktok` first prints the account, allowed audiences, which of Comment, Duet and Stitch it allows, and the longest video, then exits 2 (`question: tiktok-privacy`). Show the person those lines and ask: who can see it (`--tiktok-privacy everyone|friends|followers|only-me`; there is no default, never pick one for them; until vfrey's TikTok app passes the audit only `only-me` works), whether to allow comments, Duet, Stitch (`--allow-comment`, `--allow-duet`, `--allow-stitch`, all off unless they say so), whether the video promotes themselves or another brand (`--commercial your-brand|branded|both`; branded content cannot be only-me), and optionally their own title (`--tiktok-title "..."`). Before the final yes say: "By posting, you agree to TikTok's Music Usage Confirmation" (branded: "TikTok's Branded Content Policy and Music Usage Confirmation"), and that processing may take a few minutes.
+- A live series never posts to TikTok: `push list` shows what waits. Ask who can see it, then push.
 - Schedule: local time in an IANA zone (`--tz`, default the series' zone), never a UTC offset. YouTube publishes it itself, public then (needs `--public`; `--unlisted` is refused with a schedule). TikTok, Instagram and Facebook post from this machine on the first tick after the time, so the machine must be running. A daylight-saving gap moves forward, a repeat uses the first; the plan says so.
 - AI label on every post (YouTube `status.containsSyntheticMedia`, TikTok `is_aigc`, Instagram `is_ai_generated`, Facebook a `#AIgenerated` line); it cannot be turned off.
 - `npx vfrey push list`: posted, waiting (`will post at ...`), paused, posting, live_unconfirmed.

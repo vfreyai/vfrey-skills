@@ -15,11 +15,11 @@ cp scene-starter.js src/<idea>/scene.js
 cp world.js schedule.js cfg.json src/<idea>/
 npx esbuild src/<idea>/scene.js --bundle --format=iife --outfile=scenes/<idea>/scene3d.js --log-level=warning
 ```
-Bundle after every edit. `scene.js` imports `./world.js`, `./schedule.js`, `./cfg.json` and reads `vfrey.timing`, so scans, labels and counters follow the real voice.
+Bundle after every edit. `scene.js` imports `./world.js`, `./schedule.js`, `./cfg.json` and reads `vfrey.timing`, so scans, labels and the HUD figure follow the real voice.
 
 ## 3. Config (`cfg.json`)
 - `windows`: named patches of world, each with its own points (`cx cz w d`, ground spacing `gs`, `canopyCell`, `crownPts`, metre sizes `groundM canopyM`). Windows used: core (hook), plane, region, reveal, houses, causeway, fort, city. Only the active one is drawn.
-- `shots`: one per script line (`line`), with `win`, `scan` (`mode` 0 line `ang`, 1 flight strips `n sx0 sw sz0 L`, 2 radial; `dur`, `band`), `sensorAlt`, `cams` (`az el dist tx ty tz fov`, `t` = seconds from shot start, hard cut between entries, optional `shift`), optional `labels` (`text`, `pos [x z height]` or `snapHouse`, `word` regex or `after`, `lead` px), optional `hud` (`text unit word size count dur`).
+- `shots`: one per script line (`line`), with `win`, `scan` (`mode` 0 line `ang`, 1 flight strips `n sx0 sw sz0 L`, 2 radial; `dur`, `band`), `sensorAlt`, `cams` (`az el dist tx ty tz fov`, `t` = seconds from shot start, hard cut between entries, optional `shift`), optional `labels` (`text`, `pos [x z height]` or `snapHouse`, `word` regex or `after`, `lead` px), optional `hud` (`text unit word size`).
 - A shot starts 0.3 s before the voice line, so the picture moves before the words.
 
 ## 4. Schedule (`schedule.js`)
